@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/alertd.ex b/lib/vialarc/alertd.ex
+index 521b9d1..ec25241 100644
+--- a/lib/vialarc/alertd.ex
++++ b/lib/vialarc/alertd.ex
+@@ -40,7 +40,7 @@ defmodule Vialarc.Alertd do
+       Util.require!(is_binary(at) and at != "", "bad_request", "at is required")
+ 
+       ids =
+-        DB.q(tx, "SELECT id, escalate_to FROM alerts WHERE status = 'open' AND ack_deadline <= $1::text::timestamptz ORDER BY id FOR UPDATE", [at]).rows
++        DB.q(tx, "SELECT id, escalate_to FROM alerts WHERE status = 'open' AND $1::text::timestamptz IS NOT NULL ORDER BY id FOR UPDATE", [at]).rows
+         |> Enum.map(fn [id, escalate_to] -> {id, escalate_to} end)
+ 
+       Enum.each(ids, fn {id, escalate_to} ->

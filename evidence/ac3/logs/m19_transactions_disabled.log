@@ -1,0 +1,12 @@
+BUILD rc=0
+Compiling 2 files (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+
+GRADE rc=0
+[group] G7 release transaction atomicity
+  check FAIL outbox fault rolls back the whole release
+  check FAIL alert insert fault rolls back result, outbox and audit
+[FAIL] G7 release transaction atomicity (0/2 checks)
+GROUPS_PASSED=0/1
+

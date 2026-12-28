@@ -1,0 +1,278 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-28T10:40:00Z",
+    "component": {
+      "type": "application",
+      "name": "vialarc-harbor-task",
+      "version": "1.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:generic/vialarc-harbor-task@1.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "container",
+      "bom-ref": "pkg:docker/library/elixir@1.17.3",
+      "name": "elixir",
+      "version": "1.17.3",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:docker/library/elixir@1.17.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://hub.docker.com/_/elixir"
+        }
+      ],
+      "properties": [
+        {
+          "name": "digest",
+          "value": "sha256:230d6d952c8fbae32161c5306f1bb4b20114ead71a2eefef48d27c14665c653a"
+        },
+        {
+          "name": "scope",
+          "value": "container-only"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "bom-ref": "pkg:docker/library/php@8.1-cli",
+      "name": "php",
+      "version": "8.1-cli",
+      "licenses": [
+        {
+          "license": {
+            "id": "PHP-3.01"
+          }
+        }
+      ],
+      "purl": "pkg:docker/library/php@8.1-cli",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://hub.docker.com/_/php"
+        }
+      ],
+      "properties": [
+        {
+          "name": "digest",
+          "value": "sha256:76e563191d1ade120313a8736df24154d21da5155c0756f147c0b01bd19d9087"
+        },
+        {
+          "name": "scope",
+          "value": "container-only"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "bom-ref": "pkg:docker/library/mysql@8.0.40",
+      "name": "mysql",
+      "version": "8.0.40",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-2.0-only"
+          }
+        }
+      ],
+      "purl": "pkg:docker/library/mysql@8.0.40",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://hub.docker.com/_/mysql"
+        }
+      ],
+      "properties": [
+        {
+          "name": "digest",
+          "value": "sha256:d58ac93387f644e4e040c636b8f50494e78e5afc27ca0a87348b2f577da2b7ff"
+        },
+        {
+          "name": "scope",
+          "value": "container-only"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "bom-ref": "pkg:docker/library/postgres@16.10-bookworm",
+      "name": "postgres",
+      "version": "16.10-bookworm",
+      "licenses": [
+        {
+          "license": {
+            "id": "PostgreSQL"
+          }
+        }
+      ],
+      "purl": "pkg:docker/library/postgres@16.10-bookworm",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://hub.docker.com/_/postgres"
+        }
+      ],
+      "properties": [
+        {
+          "name": "digest",
+          "value": "sha256:38471f330eb885e04de130b768d6db4e10469e2311879c7e5c699f6d2d8a1c74"
+        },
+        {
+          "name": "scope",
+          "value": "container-only"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:hex/postgrex@0.23.1",
+      "group": "hex",
+      "name": "postgrex",
+      "version": "0.23.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:hex/postgrex@0.23.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://hex.pm/packages/postgrex"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hex.lock_checksum",
+          "value": "1b818b4441a44fc96fb3490e218cd7198b47d0dd65d822083767d259b7185104"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:hex/db_connection@2.10.3",
+      "group": "hex",
+      "name": "db_connection",
+      "version": "2.10.3",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:hex/db_connection@2.10.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://hex.pm/packages/db_connection"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hex.lock_checksum",
+          "value": "9d641d9cb56ed7cd03d0f5520b64f023f8c9a2531944991c952aa38e8afd5405"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:hex/decimal@3.2.1",
+      "group": "hex",
+      "name": "decimal",
+      "version": "3.2.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:hex/decimal@3.2.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://hex.pm/packages/decimal"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hex.lock_checksum",
+          "value": "32ac83ab7c5e4d6f023886f95c68679d867d688fda3b3ce943f1c02b7397773a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:hex/jason@1.4.5",
+      "group": "hex",
+      "name": "jason",
+      "version": "1.4.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:hex/jason@1.4.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://hex.pm/packages/jason"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hex.lock_checksum",
+          "value": "2e3a008590b0b8d7388c20293e9dcc9cf3e5d642fd2a114e4cbbb52e595d940a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:hex/telemetry@1.4.3",
+      "group": "hex",
+      "name": "telemetry",
+      "version": "1.4.3",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:hex/telemetry@1.4.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://hex.pm/packages/telemetry"
+        }
+      ],
+      "properties": [
+        {
+          "name": "hex.lock_checksum",
+          "value": "d0333fa869361e6833d6ff8e806ff4d8553fe1332fcce0af86c7381951a1dc2f"
+        }
+      ]
+    }
+  ]
+}

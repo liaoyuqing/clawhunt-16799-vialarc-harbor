@@ -1,0 +1,15 @@
+BUILD rc=0
+Compiling 1 file (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+
+GRADE rc=0
+[group] G6 critical ranges and units
+  check ok   adult CRP above the high limit raises a critical alert
+  check ok   unknown unit and missing scope rule are not critical
+  check ok   a manually supplied critical flag is ignored
+  check FAIL low/high thresholds are strict inequalities
+  check ok   pediatric and adult ranges are evaluated separately
+[FAIL] G6 critical ranges and units (4/5 checks)
+GROUPS_PASSED=0/1
+

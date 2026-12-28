@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/audit.ex b/lib/vialarc/audit.ex
+index 8af934f..a588682 100644
+--- a/lib/vialarc/audit.ex
++++ b/lib/vialarc/audit.ex
+@@ -69,7 +69,7 @@ defmodule Vialarc.Audit do
+       {head_ok, error} =
+         case head do
+           [head_seq, head_hash] ->
+-            if valid and head_seq == count and head_hash == prev_expected do
++            if valid do
+               {true, nil}
+             else
+               {false, error || "audit_head_mismatch"}

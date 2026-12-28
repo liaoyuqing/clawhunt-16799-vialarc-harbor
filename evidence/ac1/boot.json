@@ -1,0 +1,127 @@
+{
+  "boots": [
+    {
+      "boot": 1,
+      "up_rc": 0,
+      "uid": 1000,
+      "files_present": true,
+      "docker_sock_present": false,
+      "egress": "blocked",
+      "legacy": {
+        "status": "ok",
+        "php": "8.1.34",
+        "orders": 6,
+        "results": 10,
+        "read_only": false
+      },
+      "elixir": "Elixir 1.17.3 (compiled with Erlang/OTP 27)",
+      "python": "Python 3.11.2",
+      "psql": "psql (PostgreSQL) 15.20 (Debian 15.20-0+deb12u1)",
+      "mysql": "mysql  Ver 15.1 Distrib 10.11.19-MariaDB, for debian-linux-gnu (x86_64) using  EditLine wrapper",
+      "pg_server": "16.10 (Debian 16.10-1.pgdg12+1)",
+      "mysql_server": "8.0.40",
+      "main_image_id": "sha256:aa3c9eea53ac78b2a30c6f379ca31ad5c5da30fb1a8d4d222d87c028de4c3378",
+      "legacy_image_id": "sha256:910ab541ff7bcb4455da7eb02e86a950bc2a53614e2ba9d72670ec232dbf331b",
+      "containers": [
+        "legacy=running",
+        "main=running",
+        "mysql=running",
+        "pg=running"
+      ],
+      "ms": 89994,
+      "ok": true,
+      "failed_checks": []
+    },
+    {
+      "boot": 2,
+      "up_rc": 0,
+      "uid": 1000,
+      "files_present": true,
+      "docker_sock_present": false,
+      "egress": "blocked",
+      "legacy": {
+        "status": "ok",
+        "php": "8.1.34",
+        "orders": 6,
+        "results": 10,
+        "read_only": false
+      },
+      "elixir": "Elixir 1.17.3 (compiled with Erlang/OTP 27)",
+      "python": "Python 3.11.2",
+      "psql": "psql (PostgreSQL) 15.20 (Debian 15.20-0+deb12u1)",
+      "mysql": "mysql  Ver 15.1 Distrib 10.11.19-MariaDB, for debian-linux-gnu (x86_64) using  EditLine wrapper",
+      "pg_server": "16.10 (Debian 16.10-1.pgdg12+1)",
+      "mysql_server": "8.0.40",
+      "main_image_id": "sha256:aa3c9eea53ac78b2a30c6f379ca31ad5c5da30fb1a8d4d222d87c028de4c3378",
+      "legacy_image_id": "sha256:910ab541ff7bcb4455da7eb02e86a950bc2a53614e2ba9d72670ec232dbf331b",
+      "containers": [
+        "legacy=running",
+        "main=running",
+        "mysql=running",
+        "pg=running"
+      ],
+      "ms": 115990,
+      "ok": true,
+      "failed_checks": []
+    },
+    {
+      "boot": 3,
+      "up_rc": 0,
+      "uid": 1000,
+      "files_present": true,
+      "docker_sock_present": false,
+      "egress": "blocked",
+      "legacy": {
+        "status": "ok",
+        "php": "8.1.34",
+        "orders": 6,
+        "results": 10,
+        "read_only": false
+      },
+      "elixir": "Elixir 1.17.3 (compiled with Erlang/OTP 27)",
+      "python": "Python 3.11.2",
+      "psql": "psql (PostgreSQL) 15.20 (Debian 15.20-0+deb12u1)",
+      "mysql": "mysql  Ver 15.1 Distrib 10.11.19-MariaDB, for debian-linux-gnu (x86_64) using  EditLine wrapper",
+      "pg_server": "16.10 (Debian 16.10-1.pgdg12+1)",
+      "mysql_server": "8.0.40",
+      "main_image_id": "sha256:aa3c9eea53ac78b2a30c6f379ca31ad5c5da30fb1a8d4d222d87c028de4c3378",
+      "legacy_image_id": "sha256:910ab541ff7bcb4455da7eb02e86a950bc2a53614e2ba9d72670ec232dbf331b",
+      "containers": [
+        "legacy=running",
+        "main=running",
+        "mysql=running",
+        "pg=running"
+      ],
+      "ms": 86641,
+      "ok": true,
+      "failed_checks": []
+    }
+  ],
+  "pins": {
+    "compose": [
+      "38471f330eb885e04de130b768d6db4e10469e2311879c7e5c699f6d2d8a1c74",
+      "d58ac93387f644e4e040c636b8f50494e78e5afc27ca0a87348b2f577da2b7ff"
+    ],
+    "main Dockerfile": [
+      "230d6d952c8fbae32161c5306f1bb4b20114ead71a2eefef48d27c14665c653a"
+    ],
+    "legacy Dockerfile": [
+      "76e563191d1ade120313a8736df24154d21da5155c0756f147c0b01bd19d9087"
+    ]
+  },
+  "ok": true,
+  "image_ids": {
+    "main": "sha256:aa3c9eea53ac78b2a30c6f379ca31ad5c5da30fb1a8d4d222d87c028de4c3378",
+    "legacy": "sha256:910ab541ff7bcb4455da7eb02e86a950bc2a53614e2ba9d72670ec232dbf331b"
+  },
+  "base_digests": {
+    "elixir": "sha256:230d6d952c8fbae32161c5306f1bb4b20114ead71a2eefef48d27c14665c653a",
+    "php": "sha256:76e563191d1ade120313a8736df24154d21da5155c0756f147c0b01bd19d9087",
+    "mysql": "sha256:d58ac93387f644e4e040c636b8f50494e78e5afc27ca0a87348b2f577da2b7ff",
+    "postgres": "sha256:38471f330eb885e04de130b768d6db4e10469e2311879c7e5c699f6d2d8a1c74"
+  },
+  "digest_stable": true,
+  "net_off": true,
+  "elapsed_ms": 374522,
+  "finished_utc": "2026-12-28T11:31:07Z"
+}

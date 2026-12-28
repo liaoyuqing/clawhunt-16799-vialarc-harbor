@@ -1,0 +1,258 @@
+[
+  {
+    "id": "m01_luhn_skipped",
+    "file": "lib/vialarc/util.ex",
+    "group": "G1",
+    "description": "",
+    "patch": "mutants/m01_luhn_skipped.patch",
+    "bytes": 401
+  },
+  {
+    "id": "m02_bind_duplicate_precheck_removed",
+    "file": "lib/vialarc/orderd.ex",
+    "group": "G1",
+    "description": "",
+    "patch": "mutants/m02_bind_duplicate_precheck_removed.patch",
+    "bytes": 610
+  },
+  {
+    "id": "m03_old_version_allowed",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G2",
+    "description": "",
+    "patch": "mutants/m03_old_version_allowed.patch",
+    "bytes": 576
+  },
+  {
+    "id": "m04_amend_reuses_version",
+    "file": "lib/vialarc/orderd.ex",
+    "group": "G2",
+    "description": "",
+    "patch": "mutants/m04_amend_reuses_version.patch",
+    "bytes": 455
+  },
+  {
+    "id": "m05_amend_drops_old_tests",
+    "file": "lib/vialarc/orderd.ex",
+    "group": "G2",
+    "description": "",
+    "patch": "mutants/m05_amend_drops_old_tests.patch",
+    "bytes": 389
+  },
+  {
+    "id": "m06_skip_stages_allowed",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G3",
+    "description": "",
+    "patch": "mutants/m06_skip_stages_allowed.patch",
+    "bytes": 464
+  },
+  {
+    "id": "m07_enter_without_receipt",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G3",
+    "description": "",
+    "patch": "mutants/m07_enter_without_receipt.patch",
+    "bytes": 560
+  },
+  {
+    "id": "m08_publish_without_receipt",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G3",
+    "description": "",
+    "patch": "mutants/m08_publish_without_receipt.patch",
+    "bytes": 750
+  },
+  {
+    "id": "m09_rescan_not_idempotent",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G4",
+    "description": "",
+    "patch": "mutants/m09_rescan_not_idempotent.patch",
+    "bytes": 477
+  },
+  {
+    "id": "m10_carrier_check_removed",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G4",
+    "description": "",
+    "patch": "mutants/m10_carrier_check_removed.patch",
+    "bytes": 442
+  },
+  {
+    "id": "m11_qc_failure_ignored",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G5",
+    "description": "",
+    "patch": "mutants/m11_qc_failure_ignored.patch",
+    "bytes": 665
+  },
+  {
+    "id": "m12_on_instrument_ignored",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G5",
+    "description": "",
+    "patch": "mutants/m12_on_instrument_ignored.patch",
+    "bytes": 571
+  },
+  {
+    "id": "m13_instrument_mismatch_ignored",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G5",
+    "description": "",
+    "patch": "mutants/m13_instrument_mismatch_ignored.patch",
+    "bytes": 645
+  },
+  {
+    "id": "m14_unit_filter_removed",
+    "file": "lib/vialarc/rules.ex",
+    "group": "G6",
+    "description": "",
+    "patch": "mutants/m14_unit_filter_removed.patch",
+    "bytes": 639
+  },
+  {
+    "id": "m15_scope_filter_removed",
+    "file": "lib/vialarc/rules.ex",
+    "group": "G6",
+    "description": "",
+    "patch": "mutants/m15_scope_filter_removed.patch",
+    "bytes": 638
+  },
+  {
+    "id": "m16_threshold_nonstrict",
+    "file": "lib/vialarc/rules.ex",
+    "group": "G6",
+    "description": "",
+    "patch": "mutants/m16_threshold_nonstrict.patch",
+    "bytes": 550
+  },
+  {
+    "id": "m17_low_threshold_ignored",
+    "file": "lib/vialarc/rules.ex",
+    "group": "G6",
+    "description": "",
+    "patch": "mutants/m17_low_threshold_ignored.patch",
+    "bytes": 522
+  },
+  {
+    "id": "m18_release_outbox_missing",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G7",
+    "description": "",
+    "patch": "mutants/m18_release_outbox_missing.patch",
+    "bytes": 862
+  },
+  {
+    "id": "m19_transactions_disabled",
+    "file": "lib/vialarc/db.ex",
+    "group": "G7",
+    "description": "",
+    "patch": "mutants/m19_transactions_disabled.patch",
+    "bytes": 356
+  },
+  {
+    "id": "m20_ack_role_removed",
+    "file": "lib/vialarc/alertd.ex",
+    "group": "G8",
+    "description": "",
+    "patch": "mutants/m20_ack_role_removed.patch",
+    "bytes": 545
+  },
+  {
+    "id": "m21_sweep_ignores_deadline",
+    "file": "lib/vialarc/alertd.ex",
+    "group": "G8",
+    "description": "",
+    "patch": "mutants/m21_sweep_ignores_deadline.patch",
+    "bytes": 708
+  },
+  {
+    "id": "m22_released_can_be_overwritten",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G9",
+    "description": "",
+    "patch": "mutants/m22_released_can_be_overwritten.patch",
+    "bytes": 744
+  },
+  {
+    "id": "m23_amend_keeps_old_released",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G9",
+    "description": "",
+    "patch": "mutants/m23_amend_keeps_old_released.patch",
+    "bytes": 480
+  },
+  {
+    "id": "m24_amend_no_critical_eval",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G10",
+    "description": "",
+    "patch": "mutants/m24_amend_no_critical_eval.patch",
+    "bytes": 430
+  },
+  {
+    "id": "m25_suppress_allowed",
+    "file": "lib/vialarc/tubed.ex",
+    "group": "G10",
+    "description": "",
+    "patch": "mutants/m25_suppress_allowed.patch",
+    "bytes": 495
+  },
+  {
+    "id": "m26_audit_hash_constant",
+    "file": "lib/vialarc/audit.ex",
+    "group": "G11",
+    "description": "",
+    "patch": "mutants/m26_audit_hash_constant.patch",
+    "bytes": 414
+  },
+  {
+    "id": "m27_verify_ignores_gap",
+    "file": "lib/vialarc/audit.ex",
+    "group": "G11",
+    "description": "",
+    "patch": "mutants/m27_verify_ignores_gap.patch",
+    "bytes": 445
+  },
+  {
+    "id": "m28_verify_ignores_head",
+    "file": "lib/vialarc/audit.ex",
+    "group": "G11",
+    "description": "",
+    "patch": "mutants/m28_verify_ignores_head.patch",
+    "bytes": 473
+  },
+  {
+    "id": "m29_reconcile_ignores_sha",
+    "file": "lib/vialarc/backfill.ex",
+    "group": "G12",
+    "description": "",
+    "patch": "mutants/m29_reconcile_ignores_sha.patch",
+    "bytes": 658
+  },
+  {
+    "id": "m30_cutover_ignores_reconcile",
+    "file": "lib/vialarc/backfill.ex",
+    "group": "G12",
+    "description": "",
+    "patch": "mutants/m30_cutover_ignores_reconcile.patch",
+    "bytes": 473
+  },
+  {
+    "id": "m31_cutover_skips_legacy_flag",
+    "file": "lib/vialarc/backfill.ex",
+    "group": "G12",
+    "description": "",
+    "patch": "mutants/m31_cutover_skips_legacy_flag.patch",
+    "bytes": 345
+  },
+  {
+    "id": "m32_rollback_skips_legacy_flag",
+    "file": "lib/vialarc/backfill.ex",
+    "group": "G12",
+    "description": "",
+    "patch": "mutants/m32_rollback_skips_legacy_flag.patch",
+    "bytes": 378
+  }
+]

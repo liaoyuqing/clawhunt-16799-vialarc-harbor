@@ -1,0 +1,51 @@
+--- empty rc=0 timed_out=False elapsed_ms=34369 ---
+WARN db.migrate failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Schema.migrate/0 is undefined or private', '_exit': 3}
+[group] G1 barcode/uniqueness/concurrency
+  setup FAIL order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}
+[FAIL] G1 barcode/uniqueness/concurrency (0/1 checks)
+[group] G2 order versions
+  setup FAIL order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}
+[FAIL] G2 order versions (0/1 checks)
+[group] G3 specimen state machine
+  setup FAIL order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}
+[FAIL] G3 specimen state machine (0/1 checks)
+[group] G4 rescan idempotency
+  setup FAIL order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}
+[FAIL] G4 rescan idempotency (0/1 checks)
+[group] G5 QC and instrument gate
+  setup FAIL order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}
+[FAIL] G5 QC and instrument gate (0/1 checks)
+[group] G6 critical ranges and units
+  check FAIL adult CRP above the high limit raises a critical alert
+  check FAIL unknown unit and missing scope rule are not critical
+  check FAIL a manually supplied critical flag is ignored
+  check FAIL low/high thresholds are strict inequalities
+  check FAIL pediatric and adult ranges are evaluated separately
+[FAIL] G6 critical ranges and units (0/5 checks)
+[group] G7 release transaction atomicity
+  setup FAIL order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}
+[FAIL] G7 release transaction atomicity (0/1 checks)
+[group] G8 acknowledgment and escalation
+  setup FAIL order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}
+[FAIL] G8 acknowledgment and escalation (0/1 checks)
+[group] G9 release immutability and amendments
+  setup FAIL order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}
+[FAIL] G9 release immutability and amendments (0/1 checks)
+[group] G10 amendment critical re-evaluation
+  setup FAIL order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}
+[FAIL] G10 amendment critical re-evaluation (0/1 checks)
+[group] G11 audit hash chain
+  setup FAIL order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}
+[FAIL] G11 audit hash chain (0/1 checks)
+[group] G12 backfill, reconcile, cutover, rollback
+  check FAIL backfill checkpoint records the last key after one batch
+  check FAIL resuming orders backfill completes without duplicates
+  check FAIL results stream resumes across batches and reaches ten rows
+  check FAIL per-key SHA-256 reconciliation matches six orders and ten results
+  check FAIL a tampered legacy value is caught and blocks cutover
+  check FAIL cutover requires clean reconciliation and makes the legacy LIS read-only
+  check FAIL rollback makes the new system read-only, reopens the legacy LIS and is reversible
+[FAIL] G12 backfill, reconcile, cutover, rollback (0/7 checks)
+GROUPS_PASSED=0/12
+
+EMPTY_PASSED=0/12

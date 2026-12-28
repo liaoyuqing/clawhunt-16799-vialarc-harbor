@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/rules.ex b/lib/vialarc/rules.ex
+index 35971aa..f700b94 100644
+--- a/lib/vialarc/rules.ex
++++ b/lib/vialarc/rules.ex
+@@ -6,7 +6,7 @@ defmodule Vialarc.Rules do
+   def match(tx, test_code, scope, unit, value_text) do
+     case DB.one(
+            tx,
+-           "SELECT low::text, high::text, ack_timeout_sec, escalate_to FROM critical_rules WHERE test_code = $1 AND scope = $2 AND unit = $3",
++           "SELECT low::text, high::text, ack_timeout_sec, escalate_to FROM critical_rules WHERE test_code = $1 AND scope = $2 AND $3::text IS NOT NULL",
+            [test_code, scope, unit]
+          ) do
+       nil ->

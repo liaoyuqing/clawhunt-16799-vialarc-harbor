@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/orderd.ex b/lib/vialarc/orderd.ex
+index 3dad56c..635590d 100644
+--- a/lib/vialarc/orderd.ex
++++ b/lib/vialarc/orderd.ex
+@@ -82,7 +82,7 @@ defmodule Vialarc.Orderd do
+ 
+       new_version = order.current_version + 1
+       prepared = prepare_tests(order.id, add, length(existing))
+-      all = existing ++ prepared
++      all = prepared
+ 
+       DB.q(
+         tx,

@@ -1,0 +1,14 @@
+flowchart LR
+  M0["M0 synthetic corpus and legacy LIS"]
+  M1A["M1A orders, barcodes, specimens"]
+  M1B["M1B results, QC, critical alerts"]
+  M1C["M1C backfill, reconcile, cutover"]
+  M2["M2 grading suite and mutation testing"]
+  M3["M3 trial, red-team, rights, package"]
+  M0 --> M1A
+  M0 --> M1B
+  M0 --> M1C
+  M1A --> M2
+  M1B --> M2
+  M1C --> M2
+  M2 --> M3

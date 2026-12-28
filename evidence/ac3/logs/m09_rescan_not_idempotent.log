@@ -1,0 +1,14 @@
+BUILD rc=0
+Compiling 1 file (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+
+GRADE rc=0
+[group] G4 rescan idempotency
+  check FAIL identical rescan is an idempotent no-op without new audit
+  check ok   same event at a different time is refused
+  check ok   wrong carrier/order and unknown barcode are refused
+  check FAIL rescan after receipt stays idempotent
+[FAIL] G4 rescan idempotency (2/4 checks)
+GROUPS_PASSED=0/1
+

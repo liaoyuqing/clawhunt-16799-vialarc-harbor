@@ -1,0 +1,13 @@
+BUILD rc=0
+Compiling 1 file (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+
+GRADE rc=0
+[group] G9 release immutability and amendments
+  check ok   a released result cannot be overwritten
+  check ok   a draft cannot be amended
+  check FAIL amendment appends a new version and preserves the superseded one
+[FAIL] G9 release immutability and amendments (2/3 checks)
+GROUPS_PASSED=0/1
+

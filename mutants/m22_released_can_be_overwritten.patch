@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..fd55cb9 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -138,7 +138,7 @@ defmodule Vialarc.Tubed do
+           Audit.append(tx, "results", order.order_no <> ":" <> a["test_code"] <> ":" <> Integer.to_string(next_version), "enter", %{"order" => order.order_no, "test" => a["test_code"]})
+           %{result_id: id, version: next_version, status: "draft", critical: false}
+ 
+-        [id, status, version] when status == "draft" ->
++        [id, _status, version] ->
+           DB.q(
+             tx,
+             "UPDATE results SET value = $1::text::numeric, unit = $2, instrument = $3, entered_by = $4, entered_at = $5::text::timestamptz WHERE id = $6",

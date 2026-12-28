@@ -1,0 +1,16 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..4e3f605 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -102,10 +102,7 @@ defmodule Vialarc.Tubed do
+       specimen =
+         DB.one(tx, "SELECT status FROM specimens WHERE barcode = $1", [barcode])
+ 
+-      case specimen do
+-        [status] when status == "received" -> :ok
+-        _ -> Error.fail!("specimen_not_received", "specimen #{barcode} has not been received")
+-      end
++      :ok
+ 
+       Util.staff!(tx, a["actor"])
+       value = Util.numstr(a["value"])

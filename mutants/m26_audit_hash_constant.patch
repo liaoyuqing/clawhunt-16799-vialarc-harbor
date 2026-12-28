@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/audit.ex b/lib/vialarc/audit.ex
+index 8af934f..6d5ccc4 100644
+--- a/lib/vialarc/audit.ex
++++ b/lib/vialarc/audit.ex
+@@ -19,7 +19,7 @@ defmodule Vialarc.Audit do
+       |> Enum.map_join(",", fn {k, v} -> k <> "=" <> v end)
+ 
+     payload = Enum.join([table, key, action, data_text], "|")
+-    hash = Util.sha256(prev <> payload)
++    hash = Util.zeros()
+     new_seq = seq + 1
+ 
+     DB.q(

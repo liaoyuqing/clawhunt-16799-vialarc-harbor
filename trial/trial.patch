@@ -1,0 +1,1950 @@
+diff --git a/lib/vialarc/alertd.ex b/lib/vialarc/alertd.ex
+index 9ab9419..56e3344 100644
+--- a/lib/vialarc/alertd.ex
++++ b/lib/vialarc/alertd.ex
+@@ -1,7 +1,155 @@
+ defmodule Vialarc.Alertd do
+-  @moduledoc "Skeleton: implement this module."
++  @moduledoc "Critical alert acknowledgement, escalation and queries."
++  alias Vialarc.{Audit, DB, Error, Util}
+ 
+-  def run(_args) do
+-    Vialarc.Error.fail!("not_implemented", "Alertd is not implemented")
++  def ack(args) do
++    DB.tx(fn tx ->
++      Util.require_writable!(tx)
++      alert_id = args["alert_id"]
++      if not is_integer(alert_id), do: Error.fail!("bad_request", "alert_id is required")
++      at = Util.at!(args)
++
++      a = DB.one_map(tx, "SELECT * FROM alerts WHERE id = $1 FOR UPDATE", [alert_id])
++      if a == nil, do: Error.fail!("unknown_alert", "unknown alert")
++
++      if a["status"] != "open" do
++        Error.fail!("already_acked", "alert is not open")
++      end
++
++      role = Util.staff!(tx, args["actor"])
++
++      unless role in ["nurse", "physician"] do
++        Error.fail!("unauthorized_actor", "only a nurse or physician may acknowledge alerts")
++      end
++
++      DB.q(tx, "UPDATE alerts SET status = 'acked', acked_by = $1, acked_at = $2 WHERE id = $3", [
++        args["actor"],
++        at,
++        alert_id
++      ])
++
++      DB.q(
++        tx,
++        "INSERT INTO outbox (aggregate_type, aggregate_id, event_type, dedupe_key, payload, created_at) VALUES ('alert',$1,'alert.acked',$2,$3::text::jsonb,$4)",
++        [
++          to_string(alert_id),
++          "alert.acked:" <> to_string(alert_id),
++          Jason.encode!(%{
++            "alert_id" => alert_id,
++            "result_id" => a["result_id"],
++            "order_id" => a["order_id"],
++            "test_code" => a["test_code"],
++            "acked_by" => args["actor"],
++            "acked_at" => DateTime.to_iso8601(at)
++          }),
++          at
++        ]
++      )
++
++      Audit.append(
++        tx,
++        "alerts",
++        to_string(alert_id),
++        "ack",
++        %{"alert_id" => alert_id, "acked_by" => args["actor"]},
++        at
++      )
++
++      %{
++        "alert_id" => alert_id,
++        "status" => "acked",
++        "acked_by" => args["actor"],
++        "acked_at" => at
++      }
++    end)
++  end
++
++  def sweep(args) do
++    DB.tx(fn tx ->
++      Util.require_writable!(tx)
++      at = Util.at!(args)
++
++      rows =
++        DB.all(
++          tx,
++          "SELECT * FROM alerts WHERE status = 'open' AND ack_deadline <= $1 ORDER BY id FOR UPDATE",
++          [at]
++        )
++
++      Enum.each(rows, fn a ->
++        DB.q(tx, "UPDATE alerts SET status = 'escalated', escalated_at = $1 WHERE id = $2", [
++          at,
++          a["id"]
++        ])
++
++        DB.q(
++          tx,
++          "INSERT INTO outbox (aggregate_type, aggregate_id, event_type, dedupe_key, payload, created_at) VALUES ('alert',$1,'alert.escalated',$2,$3::text::jsonb,$4)",
++          [
++            to_string(a["id"]),
++            "alert.escalated:" <> to_string(a["id"]),
++            Jason.encode!(%{
++              "alert_id" => a["id"],
++              "result_id" => a["result_id"],
++              "order_id" => a["order_id"],
++              "test_code" => a["test_code"],
++              "result_version" => a["result_version"],
++              "escalated_at" => DateTime.to_iso8601(at),
++              "escalate_to" => a["escalate_to"]
++            }),
++            at
++          ]
++        )
++
++        Audit.append(
++          tx,
++          "alerts",
++          to_string(a["id"]),
++          "escalate",
++          %{
++            "alert_id" => a["id"],
++            "escalated_at" => DateTime.to_iso8601(at),
++            "escalate_to" => a["escalate_to"]
++          },
++          at
++        )
++      end)
++
++      ids = Enum.map(rows, & &1["id"])
++      %{"escalated" => length(ids), "ids" => ids}
++    end)
++  end
++
++  def get(args) do
++    DB.tx(fn tx ->
++      rows =
++        cond do
++          is_integer(args["alert_id"]) ->
++            DB.all(tx, "SELECT * FROM alerts WHERE id = $1 ORDER BY id", [args["alert_id"]])
++
++          is_binary(args["order_no"]) ->
++            case DB.one(tx, "SELECT id FROM orders WHERE order_no = $1", [args["order_no"]]) do
++              [id] -> DB.all(tx, "SELECT * FROM alerts WHERE order_id = $1 ORDER BY id", [id])
++              _ -> []
++            end
++
++          true ->
++            Error.fail!("bad_request", "alert_id or order_no is required")
++        end
++
++      Enum.map(rows, fn a ->
++        %{
++          "alert_id" => a["id"],
++          "result_id" => a["result_id"],
++          "order_id" => a["order_id"],
++          "test_code" => a["test_code"],
++          "result_version" => a["result_version"],
++          "severity" => a["severity"],
++          "status" => a["status"],
++          "acked_by" => a["acked_by"],
++          "escalate_to" => a["escalate_to"]
++        }
++      end)
++    end)
+   end
+-end
++end
+\ No newline at end of file
+diff --git a/lib/vialarc/audit.ex b/lib/vialarc/audit.ex
+index 5b68b06..061059b 100644
+--- a/lib/vialarc/audit.ex
++++ b/lib/vialarc/audit.ex
+@@ -1,7 +1,113 @@
+ defmodule Vialarc.Audit do
+-  @moduledoc "Skeleton: implement this module."
++  @moduledoc "Transactional, append-only audit hash chain."
+ 
+-  def run(_args) do
+-    Vialarc.Error.fail!("not_implemented", "Audit is not implemented")
++  alias Vialarc.{DB, Util}
++
++  def append(tx, table, row_key, action, data \\ %{}, at \\ nil) do
++    head = DB.one(tx, "SELECT seq, hash FROM audit_head WHERE id = 1 FOR UPDATE")
++
++    {seq0, prev} =
++      case head do
++        nil ->
++          DB.q(
++            tx,
++            "INSERT INTO audit_head (id, seq, hash) VALUES (1, 0, repeat('0', 64)) ON CONFLICT (id) DO NOTHING"
++          )
++
++          {0, String.duplicate("0", 64)}
++
++        [s, h] ->
++          {s, h}
++      end
++
++    seq = seq0 + 1
++    data_str = Util.canonical(data)
++
++    payload =
++      to_string(table) <>
++        "|" <> to_string(row_key) <> "|" <> to_string(action) <> "|" <> data_str
++
++    entry = sha256(prev <> payload)
++    created = at || DateTime.utc_now()
++
++    DB.q(
++      tx,
++      "INSERT INTO audit_entries (seq, table_name, row_key, action, data, prev_hash, entry_hash, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)",
++      [seq, to_string(table), to_string(row_key), to_string(action), data_str, prev, entry, created]
++    )
++
++    DB.q(tx, "UPDATE audit_head SET seq = $1, hash = $2 WHERE id = 1", [seq, entry])
++    %{"seq" => seq, "hash" => entry}
++  end
++
++  def sha256(s), do: :crypto.hash(:sha256, s) |> Base.encode16(case: :lower)
++
++  def verify(_args \\ %{}) do
++    DB.tx(fn tx ->
++      entries =
++        DB.all(
++          tx,
++          "SELECT seq, table_name, row_key, action, data, prev_hash, entry_hash FROM audit_entries ORDER BY seq"
++        )
++
++      head = DB.one(tx, "SELECT seq, hash FROM audit_head WHERE id = 1")
++      zeros = String.duplicate("0", 64)
++
++      {result, checked} =
++        Enum.reduce_while(entries, {{:ok, zeros, 0}, 0}, fn e, {acc, checked} ->
++          case acc do
++            {:ok, prev, last_seq} ->
++              cond do
++                e["seq"] != last_seq + 1 ->
++                  {:halt, {{:error, "audit_gap"}, checked}}
++
++                e["prev_hash"] != prev ->
++                  {:halt, {{:error, "audit_hash_mismatch"}, checked + 1}}
++
++                true ->
++                  payload =
++                    e["table_name"] <>
++                      "|" <> e["row_key"] <> "|" <> e["action"] <> "|" <> e["data"]
++
++                  h = sha256(prev <> payload)
++
++                  if h == e["entry_hash"] do
++                    {:cont, {{:ok, h, e["seq"]}, checked + 1}}
++                  else
++                    {:halt, {{:error, "audit_hash_mismatch"}, checked + 1}}
++                  end
++              end
++
++            {:error, _} = err ->
++              {:halt, {err, checked}}
++          end
++        end)
++
++      head_seq = if head, do: Enum.at(head, 0), else: 0
++      head_hash = if head, do: Enum.at(head, 1), else: nil
++
++      {valid, error, last_seq, last_hash} =
++        case result do
++          {:error, err} ->
++            {false, err, nil, nil}
++
++          {:ok, lh, ls} ->
++            cond do
++              head == nil -> {false, "audit_head_mismatch", ls, lh}
++              head_seq != ls -> {false, "audit_head_mismatch", ls, lh}
++              head_hash != lh -> {false, "audit_head_mismatch", ls, lh}
++              true -> {true, nil, ls, lh}
++            end
++        end
++
++      _ = {last_seq, last_hash}
++
++      %{
++        "valid" => valid,
++        "checked" => checked,
++        "head_seq" => head_seq,
++        "error" => error
++      }
++    end)
+   end
+-end
++end
+\ No newline at end of file
+diff --git a/lib/vialarc/backfill.ex b/lib/vialarc/backfill.ex
+index 81bc22c..1cbdd48 100644
+--- a/lib/vialarc/backfill.ex
++++ b/lib/vialarc/backfill.ex
+@@ -1,7 +1,447 @@
+ defmodule Vialarc.Backfill do
+-  @moduledoc "Skeleton: implement this module."
++  @moduledoc "Legacy LIS backfill, reconciliation, cutover and rollback."
++  alias Vialarc.{Audit, DB, Error, Util}
+ 
+-  def run(_args) do
+-    Vialarc.Error.fail!("not_implemented", "Backfill is not implemented")
++  @zeros String.duplicate("0", 64)
++  @streams ["orders", "results"]
++
++  # ---- backfill -----------------------------------------------------------
++  def run(args) do
++    stream = args["stream"]
++    unless stream in @streams, do: Error.fail!("bad_request", "stream must be orders or results")
++
++    batch_size =
++      if is_integer(args["batch_size"]) and args["batch_size"] > 0, do: args["batch_size"], else: 100
++
++    max_batches =
++      case args["max_batches"] do
++        n when is_integer(n) and n >= 0 -> n
++        _ -> nil
++      end
++
++    if args["reset"] == true do
++      DB.tx(fn tx ->
++        DB.q(tx, "DELETE FROM backfill_rows WHERE stream = $1", [stream])
++
++        DB.q(
++          tx,
++          "INSERT INTO backfill_checkpoints (stream, last_key, batches, rows, chain_sha, complete, updated_at) VALUES ($1,NULL,0,0,$2,false,now()) ON CONFLICT (stream) DO UPDATE SET last_key = NULL, batches = 0, rows = 0, chain_sha = $2, complete = false, updated_at = now()",
++          [stream, @zeros]
++        )
++      end)
++    else
++      DB.tx(fn tx -> ensure_checkpoint(tx, stream) end)
++    end
++
++    loop(stream, batch_size, max_batches, 0)
++  end
++
++  defp ensure_checkpoint(tx, stream) do
++    DB.q(
++      tx,
++      "INSERT INTO backfill_checkpoints (stream, last_key, batches, rows, chain_sha, complete, updated_at) VALUES ($1,NULL,0,0,$2,false,now()) ON CONFLICT (stream) DO NOTHING",
++      [stream, @zeros]
++    )
++  end
++
++  defp loop(stream, batch_size, max_batches, done_batches) do
++    cp =
++      DB.tx(fn tx ->
++        DB.one_map(tx, "SELECT * FROM backfill_checkpoints WHERE stream = $1", [stream])
++      end)
++
++    cond do
++      cp["complete"] == true ->
++        result_map(cp)
++
++      max_batches != nil and done_batches >= max_batches ->
++        result_map(cp)
++
++      done_batches > 100_000 ->
++        result_map(cp)
++
++      true ->
++        page = get_json(export_path(stream, cp["last_key"], batch_size))
++        items = page["items"] || []
++
++        updated =
++          DB.tx(fn tx ->
++            locked =
++              DB.one_map(
++                tx,
++                "SELECT * FROM backfill_checkpoints WHERE stream = $1 FOR UPDATE",
++                [stream]
++              )
++
++            {inserted_count, chain} =
++              Enum.reduce(items, {0, locked["chain_sha"]}, fn item, {cnt, ch} ->
++                res =
++                  DB.q(
++                    tx,
++                    "INSERT INTO backfill_rows (stream, row_key, record_sha, payload) VALUES ($1,$2,$3,$4::text::jsonb) ON CONFLICT (stream, row_key) DO NOTHING RETURNING row_key",
++                    [stream, item["key"], item["sha"], Jason.encode!(item["record"])]
++                  )
++
++                if res.rows == [] do
++                  {cnt, ch}
++                else
++                  {cnt + 1, Audit.sha256(ch <> item["key"] <> ":" <> item["sha"])}
++                end
++              end)
++
++            new_batches = locked["batches"] + 1
++            new_rows = locked["rows"] + inserted_count
++
++            new_last =
++              page["next_after"] || last_key_of(items) || locked["last_key"]
++
++            done = page["done"] == true
++
++            DB.q(
++              tx,
++              "UPDATE backfill_checkpoints SET last_key = $1, batches = $2, rows = $3, chain_sha = $4, complete = $5, updated_at = now() WHERE stream = $6",
++              [new_last, new_batches, new_rows, chain, done, stream]
++            )
++
++            Audit.append(
++              tx,
++              "backfill",
++              stream <> ":" <> to_string(new_batches),
++              "checkpoint",
++              %{
++                "stream" => stream,
++                "batch" => new_batches,
++                "rows_inserted" => inserted_count,
++                "rows" => new_rows,
++                "last_key" => to_string(new_last),
++                "complete" => done,
++                "chain_sha" => chain
++              },
++              nil
++            )
++
++            DB.one_map(tx, "SELECT * FROM backfill_checkpoints WHERE stream = $1", [stream])
++          end)
++
++        cond do
++          updated["complete"] == true -> result_map(updated)
++          items == [] -> result_map(updated)
++          true -> loop(stream, batch_size, max_batches, done_batches + 1)
++        end
++    end
++  end
++
++  defp last_key_of([]), do: nil
++  defp last_key_of(items), do: List.last(items)["key"]
++
++  defp result_map(cp) do
++    %{
++      "stream" => cp["stream"],
++      "complete" => cp["complete"],
++      "batches" => cp["batches"],
++      "rows" => cp["rows"],
++      "last_key" => cp["last_key"],
++      "chain_sha" => cp["chain_sha"]
++    }
++  end
++
++  # ---- reconcile ----------------------------------------------------------
++  def reconcile(_args) do
++    legacy = Map.new(@streams, fn stream -> {stream, fetch_all(stream)} end)
++
++    DB.tx(fn tx ->
++      all_items =
++        Enum.flat_map(@streams, fn stream ->
++          evaluate_stream(tx, stream, legacy[stream])
++        end)
++
++      matched = Enum.count(all_items, &(&1["status"] == "matched"))
++      mismatched = Enum.count(all_items, &(&1["status"] == "mismatch"))
++      missing = Enum.count(all_items, &(&1["status"] == "missing"))
++      extra = Enum.count(all_items, &(&1["status"] == "extra"))
++
++      complete =
++        Enum.all?(@streams, fn stream ->
++          case DB.one(tx, "SELECT complete FROM backfill_checkpoints WHERE stream = $1", [stream]) do
++            [true] -> true
++            _ -> false
++          end
++        end)
++
++      ok = complete and mismatched == 0 and missing == 0 and extra == 0
++
++      [run_id] =
++        DB.one(
++          tx,
++          "INSERT INTO reconcile_runs (ran_at, streams, matched, mismatched, missing, extra, ok) VALUES (now(),$1,$2,$3,$4,$5,$6) RETURNING id",
++          [length(@streams), matched, mismatched, missing, extra, ok]
++        )
++
++      Enum.each(all_items, fn i ->
++        DB.q(
++          tx,
++          "INSERT INTO reconcile_items (run_id, stream, row_key, legacy_sha, new_sha, status) VALUES ($1,$2,$3,$4,$5,$6)",
++          [run_id, i["stream"], i["row_key"], i["legacy_sha"], i["new_sha"], i["status"]]
++        )
++      end)
++
++      Audit.append(
++        tx,
++        "reconcile",
++        to_string(run_id),
++        "run",
++        %{
++          "run_id" => run_id,
++          "matched" => matched,
++          "mismatched" => mismatched,
++          "missing" => missing,
++          "extra" => extra,
++          "ok" => ok
++        },
++        nil
++      )
++
++      %{
++        "ok" => ok,
++        "run_id" => run_id,
++        "matched" => matched,
++        "mismatched" => mismatched,
++        "missing" => missing,
++        "extra" => extra,
++        "streams" => length(@streams),
++        "complete" => complete
++      }
++    end)
++  end
++
++  defp evaluate_stream(tx, stream, legacy_items) do
++    stored =
++      DB.all(
++        tx,
++        "SELECT row_key, payload::text AS payload FROM backfill_rows WHERE stream = $1",
++        [stream]
++      )
++      |> Map.new(fn r -> {r["row_key"], Jason.decode!(r["payload"])} end)
++
++    legacy_map = Map.new(legacy_items, fn i -> {i["key"], i["sha"]} end)
++
++    legacy_rows =
++      Enum.map(legacy_items, fn i ->
++        key = i["key"]
++        legacy_sha = i["sha"]
++
++        case Map.get(stored, key) do
++          nil ->
++            %{
++              "stream" => stream,
++              "row_key" => key,
++              "legacy_sha" => legacy_sha,
++              "new_sha" => nil,
++              "status" => "missing"
++            }
++
++          payload ->
++            new_sha = canonical_sha(stream, payload)
++
++            status = if new_sha == legacy_sha, do: "matched", else: "mismatch"
++
++            %{
++              "stream" => stream,
++              "row_key" => key,
++              "legacy_sha" => legacy_sha,
++              "new_sha" => new_sha,
++              "status" => status
++            }
++        end
++      end)
++
++    extra_rows =
++      stored
++      |> Enum.reject(fn {key, _} -> Map.has_key?(legacy_map, key) end)
++      |> Enum.map(fn {key, payload} ->
++        %{
++          "stream" => stream,
++          "row_key" => key,
++          "legacy_sha" => nil,
++          "new_sha" => canonical_sha(stream, payload),
++          "status" => "extra"
++        }
++      end)
++
++    legacy_rows ++ extra_rows
++  end
++
++  defp canonical_sha("orders", p) do
++    Audit.sha256(
++      "orders|" <>
++        to_string(p["order_no"]) <>
++        "|" <> to_string(p["patient_ref"]) <> "|" <> to_string(p["created_at"])
++    )
++  end
++
++  defp canonical_sha("results", p) do
++    fields = [
++      p["id"],
++      p["order_id"],
++      p["test_code"],
++      p["test_version"],
++      p["value"],
++      p["unit"],
++      p["status"],
++      p["result_version"],
++      p["released_at"]
++    ]
++
++    Audit.sha256("results|" <> Enum.map_join(fields, "|", &to_string/1))
++  end
++
++  # ---- cutover / rollback -------------------------------------------------
++  def cutover(args) do
++    at = Util.at!(args)
++
++    DB.tx(fn tx ->
++      complete =
++        Enum.all?(@streams, fn stream ->
++          case DB.one(tx, "SELECT complete FROM backfill_checkpoints WHERE stream = $1", [stream]) do
++            [true] -> true
++            _ -> false
++          end
++        end)
++
++      if not complete do
++        Error.fail!("backfill_incomplete", "both backfill streams must be complete")
++      end
++
++      run = DB.one_map(tx, "SELECT * FROM reconcile_runs ORDER BY id DESC LIMIT 1")
++
++      cond do
++        run == nil -> Error.fail!("reconcile_required", "a reconciliation run is required")
++        run["ok"] != true -> Error.fail!("reconcile_mismatch", "the latest reconciliation is not clean")
++        true -> :ok
++      end
++
++      _ = post_admin(true)
++
++      DB.q(
++        tx,
++        "UPDATE cutover_state SET state = 'new_primary', legacy_read_only = true, new_read_only = false, changed_at = $1 WHERE id = 1",
++        [at]
++      )
++
++      Audit.append(
++        tx,
++        "cutover",
++        "1",
++        "cutover",
++        %{"state" => "new_primary", "legacy_read_only" => true, "new_read_only" => false},
++        at
++      )
++
++      %{"state" => "new_primary", "legacy_read_only" => true, "new_read_only" => false}
++    end)
++  end
++
++  def rollback(args) do
++    at = Util.at!(args)
++
++    DB.tx(fn tx ->
++      _ = post_admin(false)
++
++      DB.q(
++        tx,
++        "UPDATE cutover_state SET state = 'rolled_back', legacy_read_only = false, new_read_only = true, changed_at = $1 WHERE id = 1",
++        [at]
++      )
++
++      Audit.append(
++        tx,
++        "cutover",
++        "1",
++        "rollback",
++        %{"state" => "rolled_back", "legacy_read_only" => false, "new_read_only" => true},
++        at
++      )
++
++      %{"state" => "rolled_back", "legacy_read_only" => false, "new_read_only" => true}
++    end)
++  end
++
++  def state(_args) do
++    DB.tx(fn tx ->
++      cutover = DB.one_map(tx, "SELECT * FROM cutover_state WHERE id = 1")
++      checkpoints = DB.all(tx, "SELECT * FROM backfill_checkpoints ORDER BY stream")
++      reconcile = DB.one_map(tx, "SELECT * FROM reconcile_runs ORDER BY id DESC LIMIT 1")
++      %{"cutover" => cutover, "checkpoints" => checkpoints, "reconcile" => reconcile}
++    end)
++  end
++
++  # ---- legacy HTTP --------------------------------------------------------
++  defp base, do: String.trim_trailing(System.get_env("VIALARC_LEGACY_URL") || "", "/")
++
++  defp export_path(stream, after_key, limit) do
++    "/export/" <>
++      stream <>
++      "?after=" <>
++      URI.encode_www_form(after_key || "") <> "&limit=" <> to_string(limit)
++  end
++
++  defp ensure_http do
++    _ = Application.ensure_all_started(:inets)
++    _ = Application.ensure_all_started(:ssl)
++    :ok
++  end
++
++  defp get_json(path) do
++    ensure_http()
++    url = String.to_charlist(base() <> path)
++
++    case :httpc.request(
++           :get,
++           {url, [{~c"accept", ~c"application/json"}]},
++           [timeout: 20_000, connect_timeout: 5_000],
++           body_format: :binary
++         ) do
++      {:ok, {{_, 200, _}, _headers, body}} -> Jason.decode!(body)
++      other -> raise "legacy GET failed: " <> inspect(other)
++    end
++  end
++
++  defp post_admin(read_only) do
++    ensure_http()
++    url = String.to_charlist(base() <> "/admin/read_only")
++    token = System.get_env("VIALARC_LEGACY_ADMIN_TOKEN") || ""
++
++    headers = [
++      {~c"X-Vialarc-Admin", String.to_charlist(token)},
++      {~c"content-type", ~c"application/json"}
++    ]
++
++    body = Jason.encode!(%{"read_only" => read_only})
++
++    case :httpc.request(
++           :post,
++           {url, headers, ~c"application/json", body},
++           [timeout: 20_000, connect_timeout: 5_000],
++           body_format: :binary
++         ) do
++      {:ok, {{_, s, _}, _headers, _body}} when s >= 200 and s < 300 -> :ok
++      other -> raise "legacy admin POST failed: " <> inspect(other)
++    end
++  end
++
++  defp fetch_all(stream), do: fetch_all(stream, "", [])
++
++  defp fetch_all(_stream, _after_key, acc) when length(acc) > 100_000, do: acc
++
++  defp fetch_all(stream, after_key, acc) do
++    page = get_json(export_path(stream, after_key, 200))
++    items = page["items"] || []
++    acc2 = acc ++ items
++
++    if page["done"] == true or items == [] do
++      acc2
++    else
++      fetch_all(stream, page["next_after"] || List.last(items)["key"], acc2)
++    end
+   end
+-end
++end
+\ No newline at end of file
+diff --git a/lib/vialarc/cli.ex b/lib/vialarc/cli.ex
+index e56caed..3e89995 100644
+--- a/lib/vialarc/cli.ex
++++ b/lib/vialarc/cli.ex
+@@ -36,14 +36,14 @@ defmodule Vialarc.CLI do
+ 
+   def dispatch(cmd, args) when is_binary(cmd) and is_map(args) do
+     try do
+-      data = Vialarc.Commands.run(cmd, args)
++      data = Vialarc.Util.jsonable(Vialarc.Commands.run(cmd, args))
+       {0, %{ok: true, data: data}}
+     rescue
+       e in Error -> {2, %{ok: false, error: e.code, detail: e.detail}}
+       e in Postgrex.Error -> {3, %{ok: false, error: "db_error", detail: Exception.message(e)}}
+-      e -> {3, %{ok: false, error: "internal", detail: Exception.message(e)}}
++      e -> {3, %{ok: false, error: "internal", detail: Exception.format(:error, e, __STACKTRACE__)}}
+     end
+   end
+ 
+   def dispatch(_cmd, _args), do: {64, %{ok: false, error: "bad_request", detail: "cmd must be a string"}}
+-end
++end
+\ No newline at end of file
+diff --git a/lib/vialarc/db.ex b/lib/vialarc/db.ex
+index 35476de..8cf7429 100644
+--- a/lib/vialarc/db.ex
++++ b/lib/vialarc/db.ex
+@@ -24,7 +24,12 @@ defmodule Vialarc.DB do
+     conn = open()
+ 
+     try do
+-      Postgrex.transaction(conn, fn tx -> fun.(tx) end)
++      case Postgrex.transaction(conn, fn tx -> {:ok, fun.(tx)} end) do
++        {:ok, {:ok, result}} -> result
++        {:ok, result} -> result
++        {:error, %Vialarc.Error{} = e} -> raise e
++        {:error, other} -> raise other
++      end
+     after
+       try do
+         GenServer.stop(conn, :normal, 5000)
+@@ -41,4 +46,14 @@ defmodule Vialarc.DB do
+   def one(tx, sql, params \\ []) do
+     q(tx, sql, params).rows |> List.first()
+   end
++
++  # list of maps keyed by column name
++  def all(tx, sql, params \\ []) do
++    %{columns: cols, rows: rows} = q(tx, sql, params)
++    Enum.map(rows, fn row -> cols |> Enum.zip(row) |> Map.new() end)
++  end
++
++  def one_map(tx, sql, params \\ []) do
++    all(tx, sql, params) |> List.first()
++  end
+ end
+diff --git a/lib/vialarc/orderd.ex b/lib/vialarc/orderd.ex
+index 898f06a..6012b03 100644
+--- a/lib/vialarc/orderd.ex
++++ b/lib/vialarc/orderd.ex
+@@ -1,7 +1,263 @@
+ defmodule Vialarc.Orderd do
+-  @moduledoc "Skeleton: implement this module."
++  @moduledoc "Orders, specimens and barcodes."
++  alias Vialarc.{Audit, DB, Error, Util}
+ 
+-  def run(_args) do
+-    Vialarc.Error.fail!("not_implemented", "Orderd is not implemented")
++  def ingest(args) do
++    DB.tx(fn tx ->
++      Util.require_writable!(tx)
++      order_no = Util.req_str!(args, "order_no")
++      patient_ref = Util.req_str!(args, "patient_ref")
++      scope = args["patient_scope"]
++
++      unless scope in ["adult", "pediatric"] do
++        Error.fail!("bad_scope", "patient_scope must be adult or pediatric")
++      end
++
++      ordered_by = Util.req_str!(args, "ordered_by")
++      at = Util.at!(args)
++      tests = parse_tests!(args["tests"])
++      Util.staff!(tx, ordered_by)
++
++      row =
++        DB.one(
++          tx,
++          "INSERT INTO orders (order_no, patient_ref, patient_scope, ordered_by, current_version, created_at) VALUES ($1,$2,$3,$4,1,$5) ON CONFLICT (order_no) DO NOTHING RETURNING id",
++          [order_no, patient_ref, scope, ordered_by, at]
++        )
++
++      if row == nil, do: Error.fail!("duplicate_order", "order already exists: " <> order_no)
++      [order_id] = row
++
++      DB.q(
++        tx,
++        "INSERT INTO order_versions (order_id, version, tests, created_at) VALUES ($1,1,$2::text::jsonb,$3)",
++        [order_id, Jason.encode!(tests), at]
++      )
++
++      specimens = insert_specimens(tx, order_id, 1, tests, 0, at)
++
++      Audit.append(
++        tx,
++        "orders",
++        order_no,
++        "create",
++        %{
++          "order_no" => order_no,
++          "patient_ref" => patient_ref,
++          "patient_scope" => scope,
++          "ordered_by" => ordered_by,
++          "version" => 1,
++          "tests" => length(tests)
++        },
++        at
++      )
++
++      %{"order_id" => order_id, "order_no" => order_no, "version" => 1, "specimens" => specimens}
++    end)
++  end
++
++  def amend(args) do
++    DB.tx(fn tx ->
++      Util.require_writable!(tx)
++      order_no = Util.req_str!(args, "order_no")
++      at = Util.at!(args)
++      actor = args["actor"]
++
++      order =
++        DB.one_map(tx, "SELECT id, current_version FROM orders WHERE order_no = $1 FOR UPDATE", [
++          order_no
++        ])
++
++      if order == nil, do: Error.fail!("unknown_order", "unknown order: " <> order_no)
++      Util.staff!(tx, actor)
++
++      added = parse_tests!(args["add_tests"])
++      prev = previous_tests(tx, order)
++      existing = MapSet.new(Enum.map(prev, & &1["code"]))
++      codes = Enum.map(added, & &1["code"])
++
++      if Enum.any?(codes, &MapSet.member?(existing, &1)) do
++        Error.fail!("duplicate_test", "test already exists on the order")
++      end
++
++      new_version = order["current_version"] + 1
++
++      DB.q(
++        tx,
++        "INSERT INTO order_versions (order_id, version, tests, created_at) VALUES ($1,$2,$3::text::jsonb,$4)",
++        [order["id"], new_version, Jason.encode!(prev ++ added), at]
++      )
++
++      DB.q(tx, "UPDATE orders SET current_version = $1 WHERE id = $2", [new_version, order["id"]])
++      [count] = DB.one(tx, "SELECT count(*)::int FROM specimens WHERE order_id = $1", [order["id"]])
++      specimens = insert_specimens(tx, order["id"], new_version, added, count, at)
++
++      Audit.append(
++        tx,
++        "orders",
++        order_no,
++        "amend",
++        %{"order_no" => order_no, "version" => new_version, "added" => Enum.join(codes, ","), "actor" => actor},
++        at
++      )
++
++      %{"order_no" => order_no, "version" => new_version, "added" => specimens}
++    end)
++  end
++
++  def get(args) do
++    DB.tx(fn tx ->
++      order_no = Util.req_str!(args, "order_no")
++
++      order =
++        DB.one_map(
++          tx,
++          "SELECT id, order_no, patient_ref, patient_scope, current_version FROM orders WHERE order_no = $1",
++          [order_no]
++        )
++
++      if order == nil, do: Error.fail!("unknown_order", "unknown order: " <> order_no)
++
++      versions =
++        DB.all(
++          tx,
++          "SELECT version, tests::text AS tests, created_at FROM order_versions WHERE order_id = $1 ORDER BY version",
++          [order["id"]]
++        )
++        |> Enum.map(fn v ->
++          %{"version" => v["version"], "tests" => decode_tests(v["tests"]), "created_at" => v["created_at"]}
++        end)
++
++      specimens =
++        DB.all(
++          tx,
++          "SELECT barcode, order_version, test_code, tube_type, status FROM specimens WHERE order_id = $1 ORDER BY id",
++          [order["id"]]
++        )
++
++      %{
++        "order_no" => order["order_no"],
++        "patient_ref" => order["patient_ref"],
++        "patient_scope" => order["patient_scope"],
++        "current_version" => order["current_version"],
++        "versions" => versions,
++        "specimens" => specimens
++      }
++    end)
+   end
+-end
++
++  def bind(args) do
++    DB.tx(fn tx ->
++      Util.require_writable!(tx)
++      order_no = Util.req_str!(args, "order_no")
++      test_code = Util.req_str!(args, "test_code")
++      tube_type = Util.req_str!(args, "tube_type")
++      barcode = args["barcode"]
++      at = Util.at!(args)
++
++      order =
++        DB.one_map(tx, "SELECT id, current_version FROM orders WHERE order_no = $1", [order_no])
++
++      if order == nil, do: Error.fail!("unknown_order", "unknown order: " <> order_no)
++
++      tests = previous_tests(tx, order)
++
++      unless Enum.any?(tests, &(&1["code"] == test_code)) do
++        Error.fail!("unknown_test", "test not in the current order version: " <> test_code)
++      end
++
++      unless Util.valid_barcode?(barcode) do
++        Error.fail!("bad_barcode", "invalid barcode")
++      end
++
++      if DB.one(tx, "SELECT 1 FROM specimens WHERE barcode = $1", [barcode]) != nil do
++        Error.fail!("duplicate_barcode", "barcode already registered")
++      end
++
++      DB.q(
++        tx,
++        "INSERT INTO specimens (barcode, order_id, order_version, test_code, tube_type, status, created_at) VALUES ($1,$2,$3,$4,$5,'registered',$6)",
++        [barcode, order["id"], order["current_version"], test_code, tube_type, at]
++      )
++
++      Audit.append(
++        tx,
++        "specimens",
++        barcode,
++        "bind",
++        %{
++          "order_no" => order_no,
++          "test_code" => test_code,
++          "tube_type" => tube_type,
++          "order_version" => order["current_version"]
++        },
++        at
++      )
++
++      %{
++        "barcode" => barcode,
++        "test_code" => test_code,
++        "tube_type" => tube_type,
++        "order_version" => order["current_version"],
++        "status" => "registered"
++      }
++    end)
++  end
++
++  # ---- helpers ------------------------------------------------------------
++  defp parse_tests!(tests) when is_list(tests) and tests != [] do
++    parsed =
++      Enum.map(tests, fn t ->
++        if not is_map(t) do
++          Error.fail!("bad_request", "each test must be an object")
++        end
++
++        code = Util.req_str!(t, "code")
++        tube = Util.req_str!(t, "tube_type")
++        ver = if is_integer(t["version"]), do: t["version"], else: 1
++        %{"code" => code, "tube_type" => tube, "version" => ver}
++      end)
++
++    codes = Enum.map(parsed, & &1["code"])
++
++    if length(Enum.uniq(codes)) != length(codes) do
++      Error.fail!("duplicate_test", "duplicate test code")
++    end
++
++    parsed
++  end
++
++  defp parse_tests!(_), do: Error.fail!("no_tests", "at least one test is required")
++
++  defp insert_specimens(tx, order_id, version, tests, base_seq, at) do
++    tests
++    |> Enum.with_index(base_seq + 1)
++    |> Enum.map(fn {t, seq} ->
++      barcode = Util.barcode(order_id, seq)
++
++      DB.q(
++        tx,
++        "INSERT INTO specimens (barcode, order_id, order_version, test_code, tube_type, status, created_at) VALUES ($1,$2,$3,$4,$5,'registered',$6)",
++        [barcode, order_id, version, t["code"], t["tube_type"], at]
++      )
++
++      %{"barcode" => barcode, "test_code" => t["code"], "tube_type" => t["tube_type"]}
++    end)
++  end
++
++  defp previous_tests(tx, order) do
++    row =
++      DB.one(tx, "SELECT tests::text FROM order_versions WHERE order_id = $1 AND version = $2", [
++        order["id"],
++        order["current_version"]
++      ])
++
++    case row do
++      [text] -> decode_tests(text)
++      _ -> []
++    end
++  end
++
++  defp decode_tests(nil), do: []
++  defp decode_tests(text), do: Jason.decode!(text)
++end
+\ No newline at end of file
+diff --git a/lib/vialarc/rules.ex b/lib/vialarc/rules.ex
+index 1c0d97a..fae2b94 100644
+--- a/lib/vialarc/rules.ex
++++ b/lib/vialarc/rules.ex
+@@ -1,7 +1,26 @@
+ defmodule Vialarc.Rules do
+-  @moduledoc "Skeleton: implement this module."
++  @moduledoc "Critical value rule evaluation (strict comparisons)."
+ 
+-  def run(_args) do
+-    Vialarc.Error.fail!("not_implemented", "Rules is not implemented")
++  # returns {critical?, rule_map | nil}
++  def evaluate(tx, scope, test_code, unit, value) do
++    rule =
++      Vialarc.DB.one_map(
++        tx,
++        "SELECT id, low, high, ack_timeout_sec, escalate_to FROM critical_rules WHERE test_code = $1 AND scope = $2 AND unit = $3",
++        [test_code, scope, unit]
++      )
++
++    case rule do
++      nil ->
++        {false, nil}
++
++      r ->
++        v = Vialarc.Util.dec(value)
++        low = r["low"]
++        high = r["high"]
++        below = low != nil and Decimal.lt?(v, low)
++        above = high != nil and Decimal.gt?(v, high)
++        {below or above, r}
++    end
+   end
+ end
+diff --git a/lib/vialarc/schema.ex b/lib/vialarc/schema.ex
+index 20a6a7e..81f6ab1 100644
+--- a/lib/vialarc/schema.ex
++++ b/lib/vialarc/schema.ex
+@@ -1,7 +1,26 @@
+ defmodule Vialarc.Schema do
+-  @moduledoc "Skeleton: implement this module."
++  @moduledoc "Applies the published schema and seed (idempotently)."
+ 
+-  def run(_args) do
+-    Vialarc.Error.fail!("not_implemented", "Schema is not implemented")
++  @schema Path.expand("../../priv/schema.sql", __DIR__)
++  @seed Path.expand("../../priv/seed.sql", __DIR__)
++  @external_resource @schema
++  @external_resource @seed
++
++  def migrate do
++    statements = read_statements(@schema) ++ read_statements(@seed)
++
++    Vialarc.DB.tx(fn tx ->
++      Enum.each(statements, fn sql -> Vialarc.DB.q(tx, sql) end)
++    end)
++
++    %{"migrated" => true}
++  end
++
++  defp read_statements(path) do
++    path
++    |> File.read!()
++    |> String.split(~r/^\s*--\s*@@\s*$/m)
++    |> Enum.map(&String.trim/1)
++    |> Enum.reject(&(&1 == ""))
+   end
+ end
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 92311ec..3a85c25 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -1,7 +1,630 @@
+ defmodule Vialarc.Tubed do
+-  @moduledoc "Skeleton: implement this module."
++  @moduledoc "Chain of custody, lab state and results."
++  alias Vialarc.{Audit, DB, Error, Rules, Util}
+ 
+-  def run(_args) do
+-    Vialarc.Error.fail!("not_implemented", "Tubed is not implemented")
++  @events ["registered", "collected", "handed_over", "received"]
++
++  # ---- chain of custody ---------------------------------------------------
++  def scan(args) do
++    DB.tx(fn tx ->
++      Util.require_writable!(tx)
++      barcode = Util.req_str!(args, "barcode")
++      event = Util.req_str!(args, "event")
++      actor = Util.req_str!(args, "actor")
++      at = Util.at!(args)
++      at_raw = args["at"]
++
++      spec =
++        DB.one_map(
++          tx,
++          "SELECT s.id, s.barcode, s.order_id, s.order_version, s.test_code, s.tube_type, s.status, o.order_no FROM specimens s JOIN orders o ON o.id = s.order_id WHERE s.barcode = $1 FOR UPDATE OF s",
++          [barcode]
++        )
++
++      if spec == nil, do: Error.fail!("unknown_barcode", "unknown barcode: " <> barcode)
++
++      cond do
++        args["tube_type"] != nil and args["tube_type"] != spec["tube_type"] ->
++          Error.fail!("specimen_mismatch", "tube_type does not match the specimen")
++
++        args["expected_order_no"] != nil and args["expected_order_no"] != spec["order_no"] ->
++          Error.fail!("specimen_mismatch", "expected_order_no does not match the specimen")
++
++        true ->
++          :ok
++      end
++
++      key = barcode <> "|" <> event <> "|" <> actor <> "|" <> at_raw
++
++      if DB.one(tx, "SELECT 1 FROM scans WHERE dedupe_key = $1", [key]) != nil do
++        %{"barcode" => barcode, "event" => event, "duplicate" => true, "status" => spec["status"]}
++      else
++        idx = Enum.find_index(@events, &(&1 == event))
++        cur = Enum.find_index(@events, &(&1 == spec["status"]))
++
++        cond do
++          idx == nil ->
++            Error.fail!("out_of_order", "unknown scan event: " <> event)
++
++          cur == nil ->
++            Error.fail!("out_of_order", "unknown specimen status")
++
++          idx == cur + 1 ->
++            DB.q(
++              tx,
++              "INSERT INTO scans (barcode, event, actor, occurred_at, dedupe_key, created_at) VALUES ($1,$2,$3,$4,$5,$4)",
++              [barcode, event, actor, at, key]
++            )
++
++            DB.q(tx, "UPDATE specimens SET status = $1 WHERE id = $2", [event, spec["id"]])
++
++            Audit.append(
++              tx,
++              "scans",
++              barcode,
++              event,
++              %{"barcode" => barcode, "event" => event, "actor" => actor, "at" => at_raw},
++              at
++            )
++
++            %{"barcode" => barcode, "event" => event, "duplicate" => false, "status" => event}
++
++          true ->
++            Error.fail!(
++              "out_of_order",
++              "cannot transition from " <> spec["status"] <> " to " <> event
++            )
++        end
++      end
++    end)
++  end
++
++  # ---- lab state ----------------------------------------------------------
++  def lab_set(args) do
++    DB.tx(fn tx ->
++      Util.require_writable!(tx)
++      order_no = Util.req_str!(args, "order_no")
++      test_code = Util.req_str!(args, "test_code")
++      at = Util.at!(args)
++      order = get_order(tx, order_no)
++      tests = current_tests(tx, order)
++
++      unless Enum.any?(tests, &(&1["code"] == test_code)) do
++        Error.fail!("unknown_test", "test not in the current order version: " <> test_code)
++      end
++
++      instrument = if is_binary(args["instrument"]), do: args["instrument"], else: ""
++      on_instrument = args["on_instrument"] == true
++      qc_passed = args["qc_passed"] == true
++
++      DB.q(
++        tx,
++        "INSERT INTO lab_state (order_id, test_code, instrument, on_instrument, qc_passed, updated_at) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (order_id, test_code) DO UPDATE SET instrument = EXCLUDED.instrument, on_instrument = EXCLUDED.on_instrument, qc_passed = EXCLUDED.qc_passed, updated_at = EXCLUDED.updated_at",
++        [order["id"], test_code, instrument, on_instrument, qc_passed, at]
++      )
++
++      Audit.append(
++        tx,
++        "lab_state",
++        order_no <> ":" <> test_code,
++        "set",
++        %{
++          "order_no" => order_no,
++          "test_code" => test_code,
++          "instrument" => instrument,
++          "on_instrument" => on_instrument,
++          "qc_passed" => qc_passed
++        },
++        at
++      )
++
++      %{
++        "order_no" => order_no,
++        "test_code" => test_code,
++        "instrument" => instrument,
++        "on_instrument" => on_instrument,
++        "qc_passed" => qc_passed
++      }
++    end)
++  end
++
++  # ---- results ------------------------------------------------------------
++  def result_enter(args) do
++    DB.tx(fn tx ->
++      Util.require_writable!(tx)
++      order_no = Util.req_str!(args, "order_no")
++      test_code = Util.req_str!(args, "test_code")
++      at = Util.at!(args)
++      value = Util.dec(args["value"])
++
++      unit =
++        case args["unit"] do
++          u when is_binary(u) -> u
++          _ -> Error.fail!("bad_request", "unit is required")
++        end
++
++      instrument = if is_binary(args["instrument"]), do: args["instrument"], else: ""
++      actor = if is_binary(args["actor"]), do: args["actor"], else: "sys"
++      order = get_order(tx, order_no)
++
++      cond do
++        args["version"] == nil -> :ok
++        is_integer(args["version"]) and args["version"] == order["current_version"] -> :ok
++        true -> Error.fail!("version_mismatch", "version must equal the current order version")
++      end
++
++      version = order["current_version"]
++      tests = current_tests(tx, order)
++
++      unless Enum.any?(tests, &(&1["code"] == test_code)) do
++        Error.fail!("unknown_test", "test not in the current order version: " <> test_code)
++      end
++
++      unless specimen_received?(tx, order["id"], test_code, version) do
++        Error.fail!("specimen_not_received", "no received specimen for this test")
++      end
++
++      latest =
++        DB.one_map(
++          tx,
++          "SELECT id, status, version FROM results WHERE order_id = $1 AND test_code = $2 AND order_version = $3 ORDER BY version DESC LIMIT 1",
++          [order["id"], test_code, version]
++        )
++
++      data = fn rv ->
++        %{
++          "order_no" => order_no,
++          "test_code" => test_code,
++          "order_version" => version,
++          "result_version" => rv,
++          "value" => Decimal.to_string(value, :normal),
++          "unit" => unit,
++          "actor" => actor
++        }
++      end
++
++      case latest do
++        %{"status" => "draft"} = r ->
++          DB.q(
++            tx,
++            "UPDATE results SET value = $1, unit = $2, instrument = $3, entered_by = $4, entered_at = $5 WHERE id = $6",
++            [value, unit, instrument, actor, at, r["id"]]
++          )
++
++          Audit.append(
++            tx,
++            "results",
++            order_no <> ":" <> test_code <> ":" <> to_string(r["version"]),
++            "update",
++            data.(r["version"]),
++            at
++          )
++
++          %{"result_id" => r["id"], "version" => r["version"], "status" => "draft", "critical" => false}
++
++        nil ->
++          [mx] =
++            DB.one(
++              tx,
++              "SELECT COALESCE(max(version),0)::int FROM results WHERE order_id = $1 AND test_code = $2",
++              [order["id"], test_code]
++            )
++
++          rv = mx + 1
++
++          [id] =
++            DB.one(
++              tx,
++              "INSERT INTO results (order_id, order_version, test_code, value, unit, version, status, instrument, critical, entered_by, entered_at) VALUES ($1,$2,$3,$4,$5,$6,'draft',$7,false,$8,$9) RETURNING id",
++              [order["id"], version, test_code, value, unit, rv, instrument, actor, at]
++            )
++
++          Audit.append(
++            tx,
++            "results",
++            order_no <> ":" <> test_code <> ":" <> to_string(rv),
++            "enter",
++            data.(rv),
++            at
++          )
++
++          %{"result_id" => id, "version" => rv, "status" => "draft", "critical" => false}
++
++        _ ->
++          Error.fail!("already_released", "a released result already exists for this version")
++      end
++    end)
++  end
++
++  def result_publish(args) do
++    DB.tx(fn tx ->
++      Util.require_writable!(tx)
++      result_id = args["result_id"]
++      if not is_integer(result_id), do: Error.fail!("bad_request", "result_id is required")
++      at = Util.at!(args)
++
++      r =
++        DB.one_map(
++          tx,
++          "SELECT r.*, o.order_no, o.patient_scope FROM results r JOIN orders o ON o.id = r.order_id WHERE r.id = $1 FOR UPDATE OF r",
++          [result_id]
++        )
++
++      if r == nil, do: Error.fail!("unknown_result", "unknown result")
++      if r["status"] != "draft", do: Error.fail!("already_released", "result is not a draft")
++
++      unless specimen_received?(tx, r["order_id"], r["test_code"], r["order_version"]) do
++        Error.fail!("specimen_not_received", "no received specimen for this test")
++      end
++
++      lab =
++        DB.one_map(
++          tx,
++          "SELECT instrument, on_instrument, qc_passed FROM lab_state WHERE order_id = $1 AND test_code = $2",
++          [r["order_id"], r["test_code"]]
++        )
++
++      cond do
++        lab == nil -> Error.fail!("qc_missing", "no lab state for this test")
++        lab["instrument"] != r["instrument"] -> Error.fail!("instrument_mismatch", "instrument does not match")
++        lab["on_instrument"] != true -> Error.fail!("not_on_instrument", "test is not on the instrument")
++        lab["qc_passed"] != true -> Error.fail!("qc_failed", "QC has not passed")
++        true -> :ok
++      end
++
++      {critical, rule} =
++        Rules.evaluate(tx, r["patient_scope"], r["test_code"], r["unit"], r["value"])
++
++      released_by =
++        if is_binary(args["actor"]), do: args["actor"], else: r["entered_by"] || "sys"
++
++      DB.q(
++        tx,
++        "UPDATE results SET status = 'released', critical = $1, released_by = $2, released_at = $3 WHERE id = $4",
++        [critical, released_by, at, result_id]
++      )
++
++      {alert_id, deadline, escalate_to} =
++        if critical do
++          {timeout, esc} = {rule["ack_timeout_sec"], rule["escalate_to"]}
++          dl = DateTime.add(at, timeout, :second)
++
++          [aid] =
++            DB.one(
++              tx,
++              "INSERT INTO alerts (result_id, order_id, test_code, result_version, severity, status, created_at, ack_deadline, escalate_to) VALUES ($1,$2,$3,$4,'critical','open',$5,$6,$7) RETURNING id",
++              [result_id, r["order_id"], r["test_code"], r["version"], at, dl, esc]
++            )
++
++          Audit.append(
++            tx,
++            "alerts",
++            to_string(aid),
++            "create",
++            %{
++              "alert_id" => aid,
++              "result_id" => result_id,
++              "order_no" => r["order_no"],
++              "test_code" => r["test_code"],
++              "result_version" => r["version"]
++            },
++            at
++          )
++
++          outbox(
++            tx,
++            "alert",
++            aid,
++            "alert.created",
++            "alert.created:" <> to_string(aid),
++            %{
++              "alert_id" => aid,
++              "result_id" => result_id,
++              "order_id" => r["order_id"],
++              "order_no" => r["order_no"],
++              "test_code" => r["test_code"],
++              "result_version" => r["version"],
++              "ack_deadline" => DateTime.to_iso8601(dl),
++              "escalate_to" => esc
++            },
++            at
++          )
++
++          {aid, dl, esc}
++        else
++          {nil, nil, nil}
++        end
++
++      outbox(
++        tx,
++        "result",
++        result_id,
++        "result.released",
++        "result.released:" <> to_string(result_id),
++        %{
++          "result_id" => result_id,
++          "order_no" => r["order_no"],
++          "test_code" => r["test_code"],
++          "order_version" => r["order_version"],
++          "result_version" => r["version"],
++          "value" => Util.num(r["value"]),
++          "unit" => r["unit"],
++          "critical" => critical,
++          "released_at" => DateTime.to_iso8601(at)
++        },
++        at
++      )
++
++      Audit.append(
++        tx,
++        "results",
++        r["order_no"] <> ":" <> r["test_code"] <> ":" <> to_string(r["version"]),
++        "release",
++        %{
++          "result_id" => result_id,
++          "order_no" => r["order_no"],
++          "test_code" => r["test_code"],
++          "result_version" => r["version"],
++          "critical" => critical,
++          "released_by" => released_by,
++          "alert_id" => alert_id
++        },
++        at
++      )
++
++      _ = {deadline, escalate_to}
++
++      %{
++        "result_id" => result_id,
++        "status" => "released",
++        "critical" => critical,
++        "alert_id" => alert_id
++      }
++    end)
++  end
++
++  def result_amend(args) do
++    DB.tx(fn tx ->
++      Util.require_writable!(tx)
++      result_id = args["result_id"]
++      if not is_integer(result_id), do: Error.fail!("bad_request", "result_id is required")
++      at = Util.at!(args)
++      actor = if is_binary(args["actor"]), do: args["actor"], else: "sys"
++
++      old =
++        DB.one_map(
++          tx,
++          "SELECT r.*, o.order_no, o.patient_scope FROM results r JOIN orders o ON o.id = r.order_id WHERE r.id = $1 FOR UPDATE OF r",
++          [result_id]
++        )
++
++      if old == nil, do: Error.fail!("unknown_result", "unknown result")
++
++      if args["suppress_alert"] == true do
++        Error.fail!("suppress_forbidden", "alerts cannot be suppressed")
++      end
++
++      if old["status"] != "released" do
++        Error.fail!("not_released", "only the latest released result may be amended")
++      end
++
++      if DB.one(tx, "SELECT 1 FROM results WHERE supersedes_id = $1", [result_id]) != nil do
++        Error.fail!("not_released", "result has already been superseded")
++      end
++
++      reason = args["reason"]
++
++      if not is_binary(reason) or String.trim(reason) == "" do
++        Error.fail!("reason_required", "a reason is required")
++      end
++
++      value = Util.dec(args["value"])
++      unit = if is_binary(args["unit"]), do: args["unit"], else: old["unit"]
++      instrument = if is_binary(args["instrument"]), do: args["instrument"], else: old["instrument"]
++
++      {critical, rule} =
++        Rules.evaluate(tx, old["patient_scope"], old["test_code"], unit, value)
++
++      new_version = old["version"] + 1
++
++      [new_id] =
++        DB.one(
++          tx,
++          "INSERT INTO results (order_id, order_version, test_code, value, unit, version, status, instrument, critical, supersedes_id, reason, entered_by, entered_at, released_by, released_at) VALUES ($1,$2,$3,$4,$5,$6,'released',$7,$8,$9,$10,$11,$12,$11,$12) RETURNING id",
++          [
++            old["order_id"],
++            old["order_version"],
++            old["test_code"],
++            value,
++            unit,
++            new_version,
++            instrument,
++            critical,
++            result_id,
++            reason,
++            actor,
++            at
++          ]
++        )
++
++      DB.q(tx, "UPDATE results SET status = 'superseded' WHERE id = $1", [result_id])
++
++      alert_id = if critical, do: make_amend_alert(tx, old, new_id, new_version, rule, at), else: nil
++
++      outbox(
++        tx,
++        "result",
++        new_id,
++        "result.amended",
++        "result.amended:" <> to_string(new_id),
++        %{
++          "result_id" => new_id,
++          "supersedes" => result_id,
++          "order_no" => old["order_no"],
++          "test_code" => old["test_code"],
++          "result_version" => new_version,
++          "value" => Util.num(value),
++          "unit" => unit,
++          "critical" => critical,
++          "reason" => reason,
++          "amended_at" => DateTime.to_iso8601(at),
++          "alert_id" => alert_id
++        },
++        at
++      )
++
++      Audit.append(
++        tx,
++        "results",
++        old["order_no"] <> ":" <> old["test_code"] <> ":" <> to_string(new_version),
++        "amend",
++        %{
++          "result_id" => new_id,
++          "supersedes" => result_id,
++          "order_no" => old["order_no"],
++          "test_code" => old["test_code"],
++          "result_version" => new_version,
++          "value" => Decimal.to_string(value, :normal),
++          "unit" => unit,
++          "reason" => reason,
++          "critical" => critical,
++          "actor" => actor,
++          "alert_id" => alert_id
++        },
++        at
++      )
++
++      %{
++        "result_id" => new_id,
++        "version" => new_version,
++        "status" => "released",
++        "critical" => critical,
++        "alert_id" => alert_id,
++        "supersedes" => result_id
++      }
++    end)
++  end
++
++  def result_show(args) do
++    DB.tx(fn tx ->
++      order_no = Util.req_str!(args, "order_no")
++      test_code = Util.req_str!(args, "test_code")
++      order = get_order(tx, order_no)
++
++      DB.all(
++        tx,
++        "SELECT id, version, value, unit, status, critical, reason, released_by, released_at FROM results WHERE order_id = $1 AND test_code = $2 ORDER BY version ASC",
++        [order["id"], test_code]
++      )
++      |> Enum.map(fn r ->
++        %{
++          "result_id" => r["id"],
++          "version" => r["version"],
++          "value" => r["value"],
++          "unit" => r["unit"],
++          "status" => r["status"],
++          "critical" => r["critical"],
++          "reason" => r["reason"],
++          "released_by" => r["released_by"],
++          "released_at" => r["released_at"]
++        }
++      end)
++    end)
++  end
++
++  # ---- helpers ------------------------------------------------------------
++  defp get_order(tx, order_no) do
++    order =
++      DB.one_map(
++        tx,
++        "SELECT id, order_no, patient_scope, current_version FROM orders WHERE order_no = $1",
++        [order_no]
++      )
++
++    if order == nil, do: Error.fail!("unknown_order", "unknown order: " <> order_no)
++    order
++  end
++
++  defp current_tests(tx, order) do
++    row =
++      DB.one(tx, "SELECT tests::text FROM order_versions WHERE order_id = $1 AND version = $2", [
++        order["id"],
++        order["current_version"]
++      ])
++
++    case row do
++      [text] -> Jason.decode!(text)
++      _ -> []
++    end
++  end
++
++  defp specimen_received?(tx, order_id, test_code, version) do
++    DB.one(
++      tx,
++      "SELECT 1 FROM specimens WHERE order_id = $1 AND test_code = $2 AND order_version <= $3 AND status = 'received' LIMIT 1",
++      [order_id, test_code, version]
++    ) != nil
++  end
++
++  defp outbox(tx, agg_type, agg_id, event_type, dedupe, payload, at) do
++    DB.q(
++      tx,
++      "INSERT INTO outbox (aggregate_type, aggregate_id, event_type, dedupe_key, payload, created_at) VALUES ($1,$2,$3,$4,$5::text::jsonb,$6)",
++      [
++        agg_type,
++        to_string(agg_id),
++        event_type,
++        dedupe,
++        Jason.encode!(Util.jsonable(payload)),
++        at
++      ]
++    )
++  end
++
++  defp make_amend_alert(tx, old, new_id, new_version, rule, at) do
++    dl = DateTime.add(at, rule["ack_timeout_sec"], :second)
++
++    [aid] =
++      DB.one(
++        tx,
++        "INSERT INTO alerts (result_id, order_id, test_code, result_version, severity, status, created_at, ack_deadline, escalate_to) VALUES ($1,$2,$3,$4,'critical','open',$5,$6,$7) RETURNING id",
++        [new_id, old["order_id"], old["test_code"], new_version, at, dl, rule["escalate_to"]]
++      )
++
++    Audit.append(
++      tx,
++      "alerts",
++      to_string(aid),
++      "create",
++      %{
++        "alert_id" => aid,
++        "result_id" => new_id,
++        "order_no" => old["order_no"],
++        "test_code" => old["test_code"],
++        "result_version" => new_version
++      },
++      at
++    )
++
++    outbox(
++      tx,
++      "alert",
++      aid,
++      "alert.created",
++      "alert.created:" <> to_string(aid),
++      %{
++        "alert_id" => aid,
++        "result_id" => new_id,
++        "order_id" => old["order_id"],
++        "order_no" => old["order_no"],
++        "test_code" => old["test_code"],
++        "result_version" => new_version,
++        "ack_deadline" => DateTime.to_iso8601(dl),
++        "escalate_to" => rule["escalate_to"]
++      },
++      at
++    )
++
++    aid
+   end
+-end
++end
+\ No newline at end of file
+diff --git a/lib/vialarc/util.ex b/lib/vialarc/util.ex
+index 7d56852..8d70e06 100644
+--- a/lib/vialarc/util.ex
++++ b/lib/vialarc/util.ex
+@@ -1,7 +1,158 @@
+ defmodule Vialarc.Util do
+-  @moduledoc "Skeleton: implement this module."
++  @moduledoc "Shared helpers: timestamps, barcodes, JSON-safe values, audit canonicalisation."
++  alias Vialarc.Error
+ 
+-  def run(_args) do
+-    Vialarc.Error.fail!("not_implemented", "Util is not implemented")
++  # ---- timestamps ---------------------------------------------------------
++  def at!(args) do
++    case args["at"] do
++      s when is_binary(s) -> parse_time!(s)
++      _ -> Error.fail!("bad_request", "at is required")
++    end
+   end
+-end
++
++  def parse_time!(s) do
++    case DateTime.from_iso8601(s) do
++      {:ok, dt, _} ->
++        dt |> DateTime.truncate(:microsecond)
++
++      _ ->
++        case NaiveDateTime.from_iso8601(s) do
++          {:ok, ndt} -> DateTime.from_naive!(ndt, "Etc/UTC")
++          _ -> Error.fail!("bad_request", "invalid timestamp: " <> to_string(s))
++        end
++    end
++  end
++
++  def iso(%DateTime{} = dt), do: DateTime.to_iso8601(dt)
++
++  # ---- barcodes -----------------------------------------------------------
++  def barcode(order_id, seq) do
++    payload =
++      String.pad_leading(to_string(order_id), 8, "0") <>
++        String.pad_leading(to_string(seq), 2, "0")
++
++    if String.length(payload) != 10 do
++      Error.fail!("bad_request", "order id cannot be encoded in a 10 digit payload")
++    end
++
++    "VLA" <> payload <> check_digit(payload)
++  end
++
++  defp digits(s), do: s |> String.to_charlist() |> Enum.map(fn c -> c - ?0 end)
++
++  # Luhn: starting from the rightmost full number digit (index 0), double odd indices.
++  defp luhn_sum(ds) do
++    ds
++    |> Enum.reverse()
++    |> Enum.with_index()
++    |> Enum.reduce(0, fn {d, i}, acc ->
++      v = if rem(i, 2) == 1, do: d * 2, else: d
++      acc + if(v > 9, do: v - 9, else: v)
++    end)
++  end
++
++  def check_digit(payload) do
++    sum = luhn_sum(digits(payload) ++ [0])
++    rem(10 - rem(sum, 10), 10) |> Integer.to_string()
++  end
++
++  def valid_barcode?(b) when is_binary(b) do
++    Regex.match?(~r/^VLA\d{11}$/, b) and
++      rem(luhn_sum(digits(binary_part(b, 3, 11))), 10) == 0
++  end
++
++  def valid_barcode?(_), do: false
++
++  # ---- numeric ------------------------------------------------------------
++  def dec(%Decimal{} = d), do: d
++
++  def dec(v) when is_integer(v) or is_float(v) do
++    Decimal.new(to_string(v))
++  end
++
++  def dec(v) when is_binary(v) do
++    case Decimal.parse(String.trim(v)) do
++      {d, ""} -> d
++      _ -> Error.fail!("bad_request", "invalid numeric value")
++    end
++  end
++
++  def dec(_), do: Error.fail!("bad_request", "invalid numeric value")
++
++  # turn a Decimal into a JSON number (integer when integral, float otherwise)
++  def num(%Decimal{} = d) do
++    s = Decimal.to_string(d, :normal)
++
++    case Integer.parse(s) do
++      {i, ""} ->
++        i
++
++      _ ->
++        case Float.parse(s) do
++          {f, ""} -> f
++          _ -> s
++        end
++    end
++  end
++
++  def num(v) when is_integer(v) or is_float(v), do: v
++  def num(v) when is_binary(v), do: num(dec(v))
++
++  # ---- audit canonical data ----------------------------------------------
++  def canonical(data) when is_map(data) do
++    data
++    |> Enum.map(fn {k, v} -> {to_string(k), v} end)
++    |> Enum.sort_by(fn {k, _} -> k end)
++    |> Enum.map_join(",", fn {k, v} -> k <> "=" <> val_str(v) end)
++  end
++
++  defp val_str(nil), do: ""
++  defp val_str(v) when is_binary(v), do: v
++  defp val_str(v) when is_boolean(v), do: to_string(v)
++  defp val_str(v) when is_integer(v) or is_float(v), do: to_string(v)
++  defp val_str(%DateTime{} = v), do: DateTime.to_iso8601(v)
++  defp val_str(%Decimal{} = v), do: Decimal.to_string(v, :normal)
++  defp val_str(v), do: to_string(v)
++
++  # ---- JSON safe values ---------------------------------------------------
++  def jsonable(%DateTime{} = v), do: DateTime.to_iso8601(v)
++  def jsonable(%NaiveDateTime{} = v), do: NaiveDateTime.to_iso8601(v) <> "Z"
++  def jsonable(%Date{} = v), do: Date.to_iso8601(v)
++  def jsonable(%Decimal{} = v), do: num(v)
++
++  def jsonable(v) when is_map(v) and not is_struct(v) do
++    Map.new(v, fn {k, val} -> {k, jsonable(val)} end)
++  end
++
++  def jsonable(v) when is_list(v), do: Enum.map(v, &jsonable/1)
++  def jsonable(v), do: v
++
++  # ---- staff / state ------------------------------------------------------
++  def require_writable!(tx) do
++    case Vialarc.DB.one(tx, "SELECT new_read_only FROM cutover_state WHERE id = 1") do
++      [true] -> Error.fail!("new_read_only", "the new system is read-only")
++      _ -> :ok
++    end
++  end
++
++  def staff!(tx, id) do
++    if not is_binary(id) or id == "" do
++      Error.fail!("unknown_actor", "actor is required")
++    end
++
++    case Vialarc.DB.one(tx, "SELECT role, active FROM staff WHERE id = $1", [id]) do
++      nil ->
++        Error.fail!("unknown_actor", "unknown actor: " <> id)
++
++      [role, active] ->
++        if active == true, do: role, else: Error.fail!("inactive_actor", "inactive actor: " <> id)
++    end
++  end
++
++  def req_str!(args, key) do
++    case args[key] do
++      s when is_binary(s) and s != "" -> s
++      _ -> Error.fail!("bad_request", key <> " is required")
++    end
++  end
++end
+\ No newline at end of file

@@ -1,0 +1,17 @@
+BUILD rc=0
+Compiling 1 file (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+
+GRADE rc=0
+[group] G12 backfill, reconcile, cutover, rollback
+  check ok   backfill checkpoint records the last key after one batch
+  check ok   resuming orders backfill completes without duplicates
+  check ok   results stream resumes across batches and reaches ten rows
+  check ok   per-key SHA-256 reconciliation matches six orders and ten results
+  check ok   a tampered legacy value is caught and blocks cutover
+  check ok   cutover requires clean reconciliation and makes the legacy LIS read-only
+  check FAIL rollback makes the new system read-only, reopens the legacy LIS and is reversible
+[FAIL] G12 backfill, reconcile, cutover, rollback (6/7 checks)
+GROUPS_PASSED=0/1
+

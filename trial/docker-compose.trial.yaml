@@ -1,0 +1,5 @@
+services:
+  main:
+    image: ${VIALARC_MAIN_IMAGE:-vialarc-main:local}
+    volumes:
+      - ${VIALARC_TRIAL_APP_DIR:-./app}:/app

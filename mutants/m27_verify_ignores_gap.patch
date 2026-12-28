@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/audit.ex b/lib/vialarc/audit.ex
+index 8af934f..a020188 100644
+--- a/lib/vialarc/audit.ex
++++ b/lib/vialarc/audit.ex
+@@ -55,7 +55,7 @@ defmodule Vialarc.Audit do
+           want = Util.sha256(prev_expected <> payload)
+ 
+           cond do
+-            seq != expected_seq ->
++            false ->
+               {:halt, {false, "audit_gap", count, prev_expected}}
+ 
+             prev != prev_expected or want != entry ->

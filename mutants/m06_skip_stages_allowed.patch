@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..d8dede1 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -43,7 +43,7 @@ defmodule Vialarc.Tubed do
+         current = status_level(status)
+         event_level = @levels[event]
+ 
+-        if event_level != current + 1 do
++        if event_level < current + 1 do
+           Error.fail!("out_of_order", "event #{event} is invalid after specimen status #{status}")
+         end
+ 

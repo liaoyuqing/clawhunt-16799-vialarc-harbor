@@ -1,0 +1,16 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..d3846c1 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -177,10 +177,7 @@ defmodule Vialarc.Tubed do
+       tests = Util.tests!(tx, order.id, result.order_version)
+       entry = Util.test_entry!(tests, result.test_code)
+ 
+-      case DB.one(tx, "SELECT status FROM specimens WHERE barcode = $1", [entry["barcode"]]) do
+-        ["received"] -> :ok
+-        _ -> Error.fail!("specimen_not_received", "specimen #{entry["barcode"]} has not been received")
+-      end
++      :ok
+ 
+       case DB.one(tx, "SELECT instrument, on_instrument, qc_passed FROM lab_state WHERE order_id = $1 AND test_code = $2 FOR UPDATE", [order.id, result.test_code]) do
+         nil ->

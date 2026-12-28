@@ -1,0 +1,28 @@
+BUILD rc=0
+Compiling 1 file (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+    warning: variable "tube_type" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+ 27 │       [sid, order_id, _ov, _tc, tube_type, status] = spec
+    │                                 ~
+    │
+    └─ lib/vialarc/tubed.ex:27:33: Vialarc.Tubed.scan/1
+
+    warning: variable "tube_type" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+ 27 │       [sid, order_id, _ov, _tc, tube_type, status] = spec
+    │                                 ~
+    │
+    └─ lib/vialarc/tubed.ex:27:33: Vialarc.Tubed.scan/1
+
+
+GRADE rc=0
+[group] G4 rescan idempotency
+  check ok   identical rescan is an idempotent no-op without new audit
+  check ok   same event at a different time is refused
+  check FAIL wrong carrier/order and unknown barcode are refused
+  check ok   rescan after receipt stays idempotent
+[FAIL] G4 rescan idempotency (3/4 checks)
+GROUPS_PASSED=0/1
+

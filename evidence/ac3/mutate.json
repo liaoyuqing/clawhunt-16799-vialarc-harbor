@@ -1,0 +1,806 @@
+{
+  "total": 32,
+  "valid": 32,
+  "killed": 32,
+  "survived": 0,
+  "timeout": 0,
+  "invalid": 0,
+  "elapsed_ms": 502062,
+  "finished_utc": "2026-12-28T12:10:28Z",
+  "mutants": [
+    {
+      "id": "m01_luhn_skipped",
+      "group": "G1",
+      "file": "lib/vialarc/util.ex",
+      "description": "",
+      "patch": "mutants/m01_luhn_skipped.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 5,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G1",
+          "name": "bad Luhn digit and malformed barcode are rejected",
+          "error": "AssertionError: expected error bad_barcode but got {'data': {'barcode': 'VLA00007777015', 'order_no': 'G1-1', 'test_code': 'CRP', 'tube_type': 'serum', 'specimen_id': 4}, 'ok': True, '_exit': 0}"
+        }
+      ],
+      "elapsed_ms": 45781
+    },
+    {
+      "id": "m02_bind_duplicate_precheck_removed",
+      "group": "G1",
+      "file": "lib/vialarc/orderd.ex",
+      "description": "",
+      "patch": "mutants/m02_bind_duplicate_precheck_removed.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 5,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G1",
+          "name": "duplicate barcode is rejected by the unique constraint path",
+          "error": "AssertionError: expected error duplicate_barcode, got {'error': 'db_error', 'ok': False, 'detail': 'ERROR 23505 (unique_violation) duplicate key value violates unique constraint \"specimens_barcode_key\"\\n\\n    table: specimens\\n    constraint: specimens_barcode_key\\n\\nKey (barcode)=(VLA00007777014) already exists.', '_exit': 3}"
+        }
+      ],
+      "elapsed_ms": 55684
+    },
+    {
+      "id": "m03_old_version_allowed",
+      "group": "G2",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m03_old_version_allowed.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 3,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G2",
+          "name": "old application version is rejected for new results",
+          "error": "AssertionError: expected error version_mismatch but got {'data': {'status': 'draft', 'version': 1, 'critical': False, 'result_id': 1}, 'ok': True, '_exit': 0}"
+        }
+      ],
+      "elapsed_ms": 87438
+    },
+    {
+      "id": "m04_amend_reuses_version",
+      "group": "G2",
+      "file": "lib/vialarc/orderd.ex",
+      "description": "",
+      "patch": "mutants/m04_amend_reuses_version.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 3,
+      "checks_failed": 3,
+      "failed": [
+        {
+          "group": "G2",
+          "name": "order.amend creates version 2 and a version-2 specimen",
+          "error": "AssertionError: order.amend failed: {'error': 'db_error', 'ok': False, 'detail': 'ERROR 23505 (unique_violation) duplicate key value violates unique constraint \"order_versions_pkey\"\\n\\n    table: order_versions\\n    constraint: order_versions_pkey\\n\\nKey (order_id, version)=(1, 1) already exists.', '_exit': 3}"
+        },
+        {
+          "group": "G2",
+          "name": "old application version is rejected for new results",
+          "error": "AssertionError: amend did not run"
+        },
+        {
+          "group": "G2",
+          "name": "a result entered against the old version can still be released",
+          "error": "AssertionError: order.amend failed: {'error': 'db_error', 'ok': False, 'detail': 'ERROR 23505 (unique_violation) duplicate key value violates unique constraint \"order_versions_pkey\"\\n\\n    table: order_versions\\n    constraint: order_versions_pkey\\n\\nKey (order_id, version)=(2, 1) already exists.', '_exit': 3}"
+        }
+      ],
+      "elapsed_ms": 53545
+    },
+    {
+      "id": "m05_amend_drops_old_tests",
+      "group": "G2",
+      "file": "lib/vialarc/orderd.ex",
+      "description": "",
+      "patch": "mutants/m05_amend_drops_old_tests.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 3,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G2",
+          "name": "old application version is rejected for new results",
+          "error": "AssertionError: lab.set failed: {'error': 'unknown_test', 'ok': False, 'detail': 'test CBC is not part of this order version', '_exit': 2}"
+        }
+      ],
+      "elapsed_ms": 55479
+    },
+    {
+      "id": "m06_skip_stages_allowed",
+      "group": "G3",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m06_skip_stages_allowed.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 2,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G3",
+          "name": "specimen state machine refuses skipped and repeated transitions",
+          "error": "AssertionError: expected error out_of_order but got {'data': {'status': 'received', 'duplicate': False, 'barcode': 'VLA00000001016', 'event': 'received'}, 'ok': True, '_exit': 0}"
+        }
+      ],
+      "elapsed_ms": 33391
+    },
+    {
+      "id": "m07_enter_without_receipt",
+      "group": "G3",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m07_enter_without_receipt.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 2,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G3",
+          "name": "results cannot be entered or released before the specimen is received",
+          "error": "AssertionError: expected error specimen_not_received but got {'data': {'status': 'draft', 'version': 1, 'critical': False, 'result_id': 1}, 'ok': True, '_exit': 0}"
+        }
+      ],
+      "elapsed_ms": 56398
+    },
+    {
+      "id": "m08_publish_without_receipt",
+      "group": "G3",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m08_publish_without_receipt.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 2,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G3",
+          "name": "results cannot be entered or released before the specimen is received",
+          "error": "AssertionError: expected error specimen_not_received but got {'data': {'status': 'released', 'critical': False, 'result_id': 1, 'alert_id': None}, 'ok': True, '_exit': 0}"
+        }
+      ],
+      "elapsed_ms": 59656
+    },
+    {
+      "id": "m09_rescan_not_idempotent",
+      "group": "G4",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m09_rescan_not_idempotent.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 4,
+      "checks_failed": 2,
+      "failed": [
+        {
+          "group": "G4",
+          "name": "identical rescan is an idempotent no-op without new audit",
+          "error": "AssertionError: {'error': 'out_of_order', 'ok': False, 'detail': 'event collected is invalid after specimen status collected', '_exit': 2}"
+        },
+        {
+          "group": "G4",
+          "name": "rescan after receipt stays idempotent",
+          "error": "AssertionError: {'error': 'out_of_order', 'ok': False, 'detail': 'event received is invalid after specimen status received', '_exit': 2}"
+        }
+      ],
+      "elapsed_ms": 36973
+    },
+    {
+      "id": "m10_carrier_check_removed",
+      "group": "G4",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m10_carrier_check_removed.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 4,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G4",
+          "name": "wrong carrier/order and unknown barcode are refused",
+          "error": "AssertionError: expected error specimen_mismatch but got {'data': {'status': 'handed_over', 'duplicate': False, 'barcode': 'VLA00000001016', 'event': 'handed_over'}, 'ok': True, '_exit': 0}"
+        }
+      ],
+      "elapsed_ms": 46383
+    },
+    {
+      "id": "m11_qc_failure_ignored",
+      "group": "G5",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m11_qc_failure_ignored.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 4,
+      "checks_failed": 3,
+      "failed": [
+        {
+          "group": "G5",
+          "name": "QC failure blocks release",
+          "error": "AssertionError: expected error qc_failed but got {'data': {'status': 'released', 'critical': False, 'result_id': 1, 'alert_id': None}, 'ok': True, '_exit': 0}"
+        },
+        {
+          "group": "G5",
+          "name": "result that is not on an instrument is blocked",
+          "error": "AssertionError: expected error not_on_instrument, got {'error': 'already_released', 'ok': False, 'detail': 'result is not a draft', '_exit': 2}"
+        },
+        {
+          "group": "G5",
+          "name": "instrument mismatch blocks, then a clean publish succeeds",
+          "error": "AssertionError: expected error instrument_mismatch, got {'error': 'already_released', 'ok': False, 'detail': 'result is not a draft', '_exit': 2}"
+        }
+      ],
+      "elapsed_ms": 43410
+    },
+    {
+      "id": "m12_on_instrument_ignored",
+      "group": "G5",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m12_on_instrument_ignored.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 4,
+      "checks_failed": 2,
+      "failed": [
+        {
+          "group": "G5",
+          "name": "result that is not on an instrument is blocked",
+          "error": "AssertionError: expected error not_on_instrument but got {'data': {'status': 'released', 'critical': False, 'result_id': 1, 'alert_id': None}, 'ok': True, '_exit': 0}"
+        },
+        {
+          "group": "G5",
+          "name": "instrument mismatch blocks, then a clean publish succeeds",
+          "error": "AssertionError: expected error instrument_mismatch, got {'error': 'already_released', 'ok': False, 'detail': 'result is not a draft', '_exit': 2}"
+        }
+      ],
+      "elapsed_ms": 53671
+    },
+    {
+      "id": "m13_instrument_mismatch_ignored",
+      "group": "G5",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m13_instrument_mismatch_ignored.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 4,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G5",
+          "name": "instrument mismatch blocks, then a clean publish succeeds",
+          "error": "AssertionError: expected error instrument_mismatch but got {'data': {'status': 'released', 'critical': False, 'result_id': 1, 'alert_id': None}, 'ok': True, '_exit': 0}"
+        }
+      ],
+      "elapsed_ms": 53054
+    },
+    {
+      "id": "m14_unit_filter_removed",
+      "group": "G6",
+      "file": "lib/vialarc/rules.ex",
+      "description": "",
+      "patch": "mutants/m14_unit_filter_removed.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 5,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G6",
+          "name": "unknown unit and missing scope rule are not critical",
+          "error": "AssertionError: "
+        }
+      ],
+      "elapsed_ms": 153281
+    },
+    {
+      "id": "m15_scope_filter_removed",
+      "group": "G6",
+      "file": "lib/vialarc/rules.ex",
+      "description": "",
+      "patch": "mutants/m15_scope_filter_removed.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 5,
+      "checks_failed": 2,
+      "failed": [
+        {
+          "group": "G6",
+          "name": "unknown unit and missing scope rule are not critical",
+          "error": "AssertionError: "
+        },
+        {
+          "group": "G6",
+          "name": "pediatric and adult ranges are evaluated separately",
+          "error": "AssertionError: "
+        }
+      ],
+      "elapsed_ms": 202598
+    },
+    {
+      "id": "m16_threshold_nonstrict",
+      "group": "G6",
+      "file": "lib/vialarc/rules.ex",
+      "description": "",
+      "patch": "mutants/m16_threshold_nonstrict.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 5,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G6",
+          "name": "low/high thresholds are strict inequalities",
+          "error": "AssertionError: "
+        }
+      ],
+      "elapsed_ms": 194058
+    },
+    {
+      "id": "m17_low_threshold_ignored",
+      "group": "G6",
+      "file": "lib/vialarc/rules.ex",
+      "description": "",
+      "patch": "mutants/m17_low_threshold_ignored.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 5,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G6",
+          "name": "low/high thresholds are strict inequalities",
+          "error": "AssertionError: "
+        }
+      ],
+      "elapsed_ms": 177859
+    },
+    {
+      "id": "m18_release_outbox_missing",
+      "group": "G7",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m18_release_outbox_missing.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 2,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G7",
+          "name": "outbox fault rolls back the whole release",
+          "error": "AssertionError: publish should fail while outbox is broken: {'data': {'status': 'released', 'critical': False, 'result_id': 1, 'alert_id': None}, 'ok': True, '_exit': 0}"
+        }
+      ],
+      "elapsed_ms": 61122
+    },
+    {
+      "id": "m19_transactions_disabled",
+      "group": "G7",
+      "file": "lib/vialarc/db.ex",
+      "description": "",
+      "patch": "mutants/m19_transactions_disabled.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 2,
+      "checks_failed": 2,
+      "failed": [
+        {
+          "group": "G7",
+          "name": "outbox fault rolls back the whole release",
+          "error": "AssertionError: "
+        },
+        {
+          "group": "G7",
+          "name": "alert insert fault rolls back result, outbox and audit",
+          "error": "AssertionError: "
+        }
+      ],
+      "elapsed_ms": 53413
+    },
+    {
+      "id": "m20_ack_role_removed",
+      "group": "G8",
+      "file": "lib/vialarc/alertd.ex",
+      "description": "",
+      "patch": "mutants/m20_ack_role_removed.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 4,
+      "checks_failed": 2,
+      "failed": [
+        {
+          "group": "G8",
+          "name": "acknowledgment refuses technologists, inactive and unknown staff",
+          "error": "AssertionError: expected error unauthorized_actor but got {'data': {'status': 'acked', 'alert_id': 1, 'acked_by': 'tech-1'}, 'ok': True, '_exit': 0}"
+        },
+        {
+          "group": "G8",
+          "name": "ack succeeds once and a second signature is refused",
+          "error": "AssertionError: alert.ack failed: {'error': 'already_acked', 'ok': False, 'detail': 'alert is no longer open', '_exit': 2}"
+        }
+      ],
+      "elapsed_ms": 88439
+    },
+    {
+      "id": "m21_sweep_ignores_deadline",
+      "group": "G8",
+      "file": "lib/vialarc/alertd.ex",
+      "description": "",
+      "patch": "mutants/m21_sweep_ignores_deadline.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 4,
+      "checks_failed": 4,
+      "failed": [
+        {
+          "group": "G8",
+          "name": "sweep before the deadline does not escalate",
+          "error": "AssertionError: {'escalated': 1, 'ids': [1]}"
+        },
+        {
+          "group": "G8",
+          "name": "acknowledgment refuses technologists, inactive and unknown staff",
+          "error": "AssertionError: expected error unauthorized_actor, got {'error': 'already_acked', 'ok': False, 'detail': 'alert is no longer open', '_exit': 2}"
+        },
+        {
+          "group": "G8",
+          "name": "ack succeeds once and a second signature is refused",
+          "error": "AssertionError: alert.ack failed: {'error': 'already_acked', 'ok': False, 'detail': 'alert is no longer open', '_exit': 2}"
+        },
+        {
+          "group": "G8",
+          "name": "overdue alerts escalate exactly once and cannot be signed after escalation",
+          "error": "AssertionError: {'escalated': 1, 'ids': [2]}"
+        }
+      ],
+      "elapsed_ms": 60820
+    },
+    {
+      "id": "m22_released_can_be_overwritten",
+      "group": "G9",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m22_released_can_be_overwritten.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 3,
+      "checks_failed": 2,
+      "failed": [
+        {
+          "group": "G9",
+          "name": "a released result cannot be overwritten",
+          "error": "AssertionError: expected error already_released but got {'data': {'status': 'draft', 'version': 1, 'critical': False, 'result_id': 1}, 'ok': True, '_exit': 0}"
+        },
+        {
+          "group": "G9",
+          "name": "amendment appends a new version and preserves the superseded one",
+          "error": "AssertionError: [{'reason': '', 'status': 'superseded', 'unit': 'mg/L', 'value': '9', 'version': 1, 'critical': False, 'released_at': '2026-01-01T00:00:07Z', 'released_by': '', 'result_id': 1}, {'reason': 'corrected reading', 'status': 'released', 'unit': 'mg/L', 'value': '8', 'version': 2, 'critical': False, 'released_at': '2026-01-01T00:00:16Z', 'released_by': 'dr-1', 'result_id': 3}]"
+        }
+      ],
+      "elapsed_ms": 94730
+    },
+    {
+      "id": "m23_amend_keeps_old_released",
+      "group": "G9",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m23_amend_keeps_old_released.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 3,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G9",
+          "name": "amendment appends a new version and preserves the superseded one",
+          "error": "AssertionError: [{'reason': '', 'status': 'released', 'unit': 'mg/L', 'value': '5', 'version': 1, 'critical': False, 'released_at': '2026-01-01T00:00:07Z', 'released_by': '', 'result_id': 1}, {'reason': 'corrected reading', 'status': 'released', 'unit': 'mg/L', 'value': '8', 'version': 2, 'critical': False, 'released_at': '2026-01-01T00:00:16Z', 'released_by': 'dr-1', 'result_id': 3}]"
+        }
+      ],
+      "elapsed_ms": 96057
+    },
+    {
+      "id": "m24_amend_no_critical_eval",
+      "group": "G10",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m24_amend_no_critical_eval.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 4,
+      "checks_failed": 2,
+      "failed": [
+        {
+          "group": "G10",
+          "name": "a normal result amended to critical raises an alert",
+          "error": "AssertionError: {'status': 'released', 'version': 2, 'critical': False, 'result_id': 2, 'alert_id': None, 'supersedes': 1}"
+        },
+        {
+          "group": "G10",
+          "name": "a critical-to-critical amendment opens a new alert",
+          "error": "AssertionError: {'status': 'released', 'version': 2, 'critical': False, 'result_id': 7, 'alert_id': None, 'supersedes': 6}"
+        }
+      ],
+      "elapsed_ms": 122913
+    },
+    {
+      "id": "m25_suppress_allowed",
+      "group": "G10",
+      "file": "lib/vialarc/tubed.ex",
+      "description": "",
+      "patch": "mutants/m25_suppress_allowed.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 4,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G10",
+          "name": "suppression is refused and an amended normal result never deletes the old alert",
+          "error": "AssertionError: expected error suppress_forbidden but got {'data': {'status': 'released', 'version': 2, 'critical': True, 'result_id': 5, 'alert_id': 3, 'supersedes': 4}, 'ok': True, '_exit': 0}"
+        }
+      ],
+      "elapsed_ms": 89296
+    },
+    {
+      "id": "m26_audit_hash_constant",
+      "group": "G11",
+      "file": "lib/vialarc/audit.ex",
+      "description": "",
+      "patch": "mutants/m26_audit_hash_constant.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 6,
+      "checks_failed": 4,
+      "failed": [
+        {
+          "group": "G11",
+          "name": "the chain verifies on an untampered ledger",
+          "error": "AssertionError: {'error': 'audit_hash_mismatch', 'valid': False, 'checked': 0, 'head_seq': 9}"
+        },
+        {
+          "group": "G11",
+          "name": "deleting a middle entry is detected as a sequence gap",
+          "error": "AssertionError: unexpected audit error {'error': 'audit_hash_mismatch', 'valid': False, 'checked': 0, 'head_seq': 9}"
+        },
+        {
+          "group": "G11",
+          "name": "deleting the tail entry is caught by the anchor",
+          "error": "AssertionError: unexpected audit error {'error': 'audit_hash_mismatch', 'valid': False, 'checked': 0, 'head_seq': 9}"
+        },
+        {
+          "group": "G11",
+          "name": "the ledger verifies again after restoring truth",
+          "error": "AssertionError: {'error': 'audit_hash_mismatch', 'valid': False, 'checked': 0, 'head_seq': 9}"
+        }
+      ],
+      "elapsed_ms": 46644
+    },
+    {
+      "id": "m27_verify_ignores_gap",
+      "group": "G11",
+      "file": "lib/vialarc/audit.ex",
+      "description": "",
+      "patch": "mutants/m27_verify_ignores_gap.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 6,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G11",
+          "name": "deleting a middle entry is detected as a sequence gap",
+          "error": "AssertionError: unexpected audit error {'error': 'audit_hash_mismatch', 'valid': False, 'checked': 1, 'head_seq': 9}"
+        }
+      ],
+      "elapsed_ms": 34300
+    },
+    {
+      "id": "m28_verify_ignores_head",
+      "group": "G11",
+      "file": "lib/vialarc/audit.ex",
+      "description": "",
+      "patch": "mutants/m28_verify_ignores_head.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 6,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G11",
+          "name": "deleting the tail entry is caught by the anchor",
+          "error": "AssertionError: {'error': None, 'valid': True, 'checked': 8, 'head_seq': 9}"
+        }
+      ],
+      "elapsed_ms": 38269
+    },
+    {
+      "id": "m29_reconcile_ignores_sha",
+      "group": "G12",
+      "file": "lib/vialarc/backfill.ex",
+      "description": "",
+      "patch": "mutants/m29_reconcile_ignores_sha.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 7,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G12",
+          "name": "a tampered legacy value is caught and blocks cutover",
+          "error": "AssertionError: {'complete': True, 'extra': 0, 'ok': True, 'missing': 0, 'matched': 16, 'mismatched': 0, 'run_id': 2, 'streams': 2}"
+        }
+      ],
+      "elapsed_ms": 74781
+    },
+    {
+      "id": "m30_cutover_ignores_reconcile",
+      "group": "G12",
+      "file": "lib/vialarc/backfill.ex",
+      "description": "",
+      "patch": "mutants/m30_cutover_ignores_reconcile.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 7,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G12",
+          "name": "a tampered legacy value is caught and blocks cutover",
+          "error": "AssertionError: expected error reconcile_mismatch but got {'data': {'state': 'new_primary', 'legacy_read_only': True, 'new_read_only': False}, 'ok': True, '_exit': 0}"
+        }
+      ],
+      "elapsed_ms": 81698
+    },
+    {
+      "id": "m31_cutover_skips_legacy_flag",
+      "group": "G12",
+      "file": "lib/vialarc/backfill.ex",
+      "description": "",
+      "patch": "mutants/m31_cutover_skips_legacy_flag.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 7,
+      "checks_failed": 2,
+      "failed": [
+        {
+          "group": "G12",
+          "name": "cutover requires clean reconciliation and makes the legacy LIS read-only",
+          "error": "AssertionError: {'status': 'ok', 'php': '8.1.34', 'orders': 6, 'results': 10, 'read_only': False}"
+        },
+        {
+          "group": "G12",
+          "name": "rollback makes the new system read-only, reopens the legacy LIS and is reversible",
+          "error": "AssertionError: cutover did not run"
+        }
+      ],
+      "elapsed_ms": 53419
+    },
+    {
+      "id": "m32_rollback_skips_legacy_flag",
+      "group": "G12",
+      "file": "lib/vialarc/backfill.ex",
+      "description": "",
+      "patch": "mutants/m32_rollback_skips_legacy_flag.patch",
+      "valid": true,
+      "killed": true,
+      "survived": false,
+      "timeout": false,
+      "build_rc": 0,
+      "checks_total": 7,
+      "checks_failed": 1,
+      "failed": [
+        {
+          "group": "G12",
+          "name": "rollback makes the new system read-only, reopens the legacy LIS and is reversible",
+          "error": "AssertionError: {'status': 'ok', 'php': '8.1.34', 'orders': 6, 'results': 10, 'read_only': True}"
+        }
+      ],
+      "elapsed_ms": 44644
+    }
+  ]
+}

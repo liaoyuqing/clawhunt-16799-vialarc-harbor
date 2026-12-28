@@ -1,0 +1,17 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..dd863b3 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -222,11 +222,7 @@ defmodule Vialarc.Tubed do
+           nil
+         end
+ 
+-      DB.q(
+-        tx,
+-        "INSERT INTO outbox (aggregate_type, aggregate_id, event_type, dedupe_key, payload, created_at) VALUES ('result',$1,'result.released',$2,$3::text::jsonb,$4::text::timestamptz)",
+-        [Integer.to_string(result.id), "result.released:" <> Integer.to_string(result.id), Jason.encode!(%{result_id: result.id, order_no: order.order_no, test_code: result.test_code, version: result.version, critical: critical}), at]
+-      )
++      :ok
+ 
+       Audit.append(tx, "results", order.order_no <> ":" <> result.test_code <> ":" <> Integer.to_string(result.version), "release", %{
+         "order" => order.order_no,

@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/db.ex b/lib/vialarc/db.ex
+index 35476de..3a970cf 100644
+--- a/lib/vialarc/db.ex
++++ b/lib/vialarc/db.ex
+@@ -24,7 +24,7 @@ defmodule Vialarc.DB do
+     conn = open()
+ 
+     try do
+-      Postgrex.transaction(conn, fn tx -> fun.(tx) end)
++      {:ok, fun.(conn)}
+     after
+       try do
+         GenServer.stop(conn, :normal, 5000)

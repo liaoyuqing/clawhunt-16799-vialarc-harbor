@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..c8ab1cb 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -37,7 +37,7 @@ defmodule Vialarc.Tubed do
+ 
+       dedupe = "#{barcode}|#{event}|#{actor}|#{at}"
+ 
+-      if DB.one(tx, "SELECT id FROM scans WHERE dedupe_key = $1", [dedupe]) != nil do
++      if false do
+         %{barcode: barcode, event: event, duplicate: true, status: status}
+       else
+         current = status_level(status)

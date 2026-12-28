@@ -1,0 +1,28 @@
+BUILD rc=0
+Compiling 1 file (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+     warning: variable "on_instrument" is unused (if the variable is not meant to be used, prefix it with an underscore)
+     │
+ 191 │         [lab_instrument, on_instrument, qc_passed] ->
+     │                          ~
+     │
+     └─ lib/vialarc/tubed.ex:191:26: Vialarc.Tubed.result_publish/1
+
+     warning: variable "on_instrument" is unused (if the variable is not meant to be used, prefix it with an underscore)
+     │
+ 191 │         [lab_instrument, on_instrument, qc_passed] ->
+     │                          ~
+     │
+     └─ lib/vialarc/tubed.ex:191:26: Vialarc.Tubed.result_publish/1
+
+
+GRADE rc=0
+[group] G5 QC and instrument gate
+  check ok   publish without lab state is refused
+  check ok   QC failure blocks release
+  check FAIL result that is not on an instrument is blocked
+  check FAIL instrument mismatch blocks, then a clean publish succeeds
+[FAIL] G5 QC and instrument gate (2/4 checks)
+GROUPS_PASSED=0/1
+

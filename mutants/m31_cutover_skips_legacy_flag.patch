@@ -1,0 +1,12 @@
+diff --git a/lib/vialarc/backfill.ex b/lib/vialarc/backfill.ex
+index 0c61850..fb55230 100644
+--- a/lib/vialarc/backfill.ex
++++ b/lib/vialarc/backfill.ex
+@@ -128,7 +128,6 @@ defmodule Vialarc.Backfill do
+       end
+ 
+       DB.one(tx, "SELECT id, state FROM cutover_state WHERE id = 1 FOR UPDATE")
+-      admin!(true)
+ 
+       DB.q(
+         tx,

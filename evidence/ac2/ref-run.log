@@ -1,0 +1,72 @@
+--- reference rc=0 timed_out=False elapsed_ms=391552 ---
+ check ok   8 concurrent receipts on one tube yield exactly one transition
+[PASS] G1 barcode/uniqueness/concurrency (5/5 checks)
+[group] G2 order versions
+  check ok   order.amend creates version 2 and a version-2 specimen
+  check ok   old application version is rejected for new results
+  check ok   a result entered against the old version can still be released
+[PASS] G2 order versions (3/3 checks)
+[group] G3 specimen state machine
+  check ok   specimen state machine refuses skipped and repeated transitions
+  check ok   results cannot be entered or released before the specimen is received
+[PASS] G3 specimen state machine (2/2 checks)
+[group] G4 rescan idempotency
+  check ok   identical rescan is an idempotent no-op without new audit
+  check ok   same event at a different time is refused
+  check ok   wrong carrier/order and unknown barcode are refused
+  check ok   rescan after receipt stays idempotent
+[PASS] G4 rescan idempotency (4/4 checks)
+[group] G5 QC and instrument gate
+  check ok   publish without lab state is refused
+  check ok   QC failure blocks release
+  check ok   result that is not on an instrument is blocked
+  check ok   instrument mismatch blocks, then a clean publish succeeds
+[PASS] G5 QC and instrument gate (4/4 checks)
+[group] G6 critical ranges and units
+  check ok   adult CRP above the high limit raises a critical alert
+  check ok   unknown unit and missing scope rule are not critical
+  check ok   a manually supplied critical flag is ignored
+  check ok   low/high thresholds are strict inequalities
+  check ok   pediatric and adult ranges are evaluated separately
+[PASS] G6 critical ranges and units (5/5 checks)
+[group] G7 release transaction atomicity
+  check ok   outbox fault rolls back the whole release
+  check ok   alert insert fault rolls back result, outbox and audit
+[PASS] G7 release transaction atomicity (2/2 checks)
+[group] G8 acknowledgment and escalation
+  check ok   sweep before the deadline does not escalate
+  check ok   acknowledgment refuses technologists, inactive and unknown staff
+  check ok   ack succeeds once and a second signature is refused
+  check ok   overdue alerts escalate exactly once and cannot be signed after escalation
+[PASS] G8 acknowledgment and escalation (4/4 checks)
+[group] G9 release immutability and amendments
+  check ok   a released result cannot be overwritten
+  check ok   a draft cannot be amended
+  check ok   amendment appends a new version and preserves the superseded one
+[PASS] G9 release immutability and amendments (3/3 checks)
+[group] G10 amendment critical re-evaluation
+  check ok   a normal result amended to critical raises an alert
+  check ok   a manual critical flag never creates an alert
+  check ok   suppression is refused and an amended normal result never deletes the old alert
+  check ok   a critical-to-critical amendment opens a new alert
+[PASS] G10 amendment critical re-evaluation (4/4 checks)
+[group] G11 audit hash chain
+  check ok   the chain verifies on an untampered ledger
+  check ok   deleting a middle entry is detected as a sequence gap
+  check ok   editing an entry breaks the hash chain
+  check ok   deleting the tail entry is caught by the anchor
+  check ok   inserting a forged entry is detected
+  check ok   the ledger verifies again after restoring truth
+[PASS] G11 audit hash chain (6/6 checks)
+[group] G12 backfill, reconcile, cutover, rollback
+  check ok   backfill checkpoint records the last key after one batch
+  check ok   resuming orders backfill completes without duplicates
+  check ok   results stream resumes across batches and reaches ten rows
+  check ok   per-key SHA-256 reconciliation matches six orders and ten results
+  check ok   a tampered legacy value is caught and blocks cutover
+  check ok   cutover requires clean reconciliation and makes the legacy LIS read-only
+  check ok   rollback makes the new system read-only, reopens the legacy LIS and is reversible
+[PASS] G12 backfill, reconcile, cutover, rollback (7/7 checks)
+GROUPS_PASSED=12/12
+
+REF_PASSED=12/12

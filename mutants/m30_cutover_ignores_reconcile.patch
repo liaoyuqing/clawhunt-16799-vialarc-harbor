@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/backfill.ex b/lib/vialarc/backfill.ex
+index 0c61850..614bd22 100644
+--- a/lib/vialarc/backfill.ex
++++ b/lib/vialarc/backfill.ex
+@@ -123,7 +123,7 @@ defmodule Vialarc.Backfill do
+ 
+       case latest do
+         nil -> Error.fail!("reconcile_required", "no reconciliation has run")
+-        [_id, false] -> Error.fail!("reconcile_mismatch", "latest reconciliation is not clean")
++        [_id, false] -> :ok
+         [_id, true] -> :ok
+       end
+ 

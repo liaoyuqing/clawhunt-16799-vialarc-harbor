@@ -1,0 +1,30 @@
+BUILD rc=0
+Compiling 2 files (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+    warning: variable "payload" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+ 21 │     payload = Enum.join([table, key, action, data_text], "|")
+    │     ~~~~~~~
+    │
+    └─ lib/vialarc/audit.ex:21:5: Vialarc.Audit.append/5
+
+    warning: variable "payload" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+ 21 │     payload = Enum.join([table, key, action, data_text], "|")
+    │     ~~~~~~~
+    │
+    └─ lib/vialarc/audit.ex:21:5: Vialarc.Audit.append/5
+
+
+GRADE rc=0
+[group] G11 audit hash chain
+  check FAIL the chain verifies on an untampered ledger
+  check FAIL deleting a middle entry is detected as a sequence gap
+  check ok   editing an entry breaks the hash chain
+  check FAIL deleting the tail entry is caught by the anchor
+  check ok   inserting a forged entry is detected
+  check FAIL the ledger verifies again after restoring truth
+[FAIL] G11 audit hash chain (2/6 checks)
+GROUPS_PASSED=0/1
+

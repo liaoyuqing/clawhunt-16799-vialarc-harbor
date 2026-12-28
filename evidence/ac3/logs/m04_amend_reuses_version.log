@@ -1,0 +1,13 @@
+BUILD rc=0
+Compiling 2 files (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+
+GRADE rc=0
+[group] G2 order versions
+  check FAIL order.amend creates version 2 and a version-2 specimen
+  check FAIL old application version is rejected for new results
+  check FAIL a result entered against the old version can still be released
+[FAIL] G2 order versions (0/3 checks)
+GROUPS_PASSED=0/1
+

@@ -1,0 +1,15 @@
+BUILD rc=0
+Compiling 1 file (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+
+GRADE rc=0
+[group] G1 barcode/uniqueness/concurrency
+  check ok   generated barcodes pass VLA format and Luhn
+  check ok   specimen.bind accepts one valid external barcode
+  check ok   duplicate barcode is rejected by the unique constraint path
+  check FAIL bad Luhn digit and malformed barcode are rejected
+  check ok   8 concurrent receipts on one tube yield exactly one transition
+[FAIL] G1 barcode/uniqueness/concurrency (4/5 checks)
+GROUPS_PASSED=0/1
+

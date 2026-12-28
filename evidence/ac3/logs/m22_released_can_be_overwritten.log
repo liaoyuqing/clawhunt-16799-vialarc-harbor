@@ -1,0 +1,20 @@
+BUILD rc=0
+Compiling 2 files (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+     warning: this clause cannot match because a previous clause at line 143 always matches
+     │
+ 153 │         [_id, _status, _version] ->
+     │         ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     │
+     └─ lib/vialarc/tubed.ex:153
+
+
+GRADE rc=0
+[group] G9 release immutability and amendments
+  check FAIL a released result cannot be overwritten
+  check ok   a draft cannot be amended
+  check FAIL amendment appends a new version and preserves the superseded one
+[FAIL] G9 release immutability and amendments (1/3 checks)
+GROUPS_PASSED=0/1
+

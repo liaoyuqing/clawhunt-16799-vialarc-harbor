@@ -1,0 +1,12 @@
+BUILD rc=0
+Compiling 2 files (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+
+GRADE rc=0
+[group] G3 specimen state machine
+  check FAIL specimen state machine refuses skipped and repeated transitions
+  check ok   results cannot be entered or released before the specimen is received
+[FAIL] G3 specimen state machine (1/2 checks)
+GROUPS_PASSED=0/1
+

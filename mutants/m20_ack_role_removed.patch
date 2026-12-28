@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/alertd.ex b/lib/vialarc/alertd.ex
+index 521b9d1..19c0f35 100644
+--- a/lib/vialarc/alertd.ex
++++ b/lib/vialarc/alertd.ex
+@@ -15,7 +15,7 @@ defmodule Vialarc.Alertd do
+ 
+       [_id, order_id, test_code, status] = alert
+       Util.require!(status == "open", "already_acked", "alert is no longer open")
+-      staff = Util.staff!(tx, a["actor"], ["nurse", "physician"])
++      staff = Util.staff!(tx, a["actor"], nil)
+       at = a["at"]
+       Util.require!(is_binary(at) and at != "", "bad_request", "at is required")
+ 

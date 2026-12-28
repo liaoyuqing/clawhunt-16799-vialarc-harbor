@@ -1,0 +1,92 @@
+name: vialarc
+
+services:
+  main:
+    image: ${VIALARC_MAIN_IMAGE:-vialarc-main:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      pg:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      legacy:
+        condition: service_healthy
+    environment:
+      PGHOST: pg
+      PGPORT: "5432"
+      PGDATABASE: vialarc
+      PGUSER: vialarc
+      PGPASSWORD: ${VIALARC_PG_PASSWORD:-vialarc_synthetic_pw}
+      VIALARC_LEGACY_URL: http://legacy:8080
+      VIALARC_LEGACY_ADMIN_TOKEN: vialarc_synthetic_admin
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: lis
+      MYSQL_USER: lis
+      MYSQL_PWD: ${VIALARC_MYSQL_PASSWORD:-lis_synthetic_pw}
+    healthcheck:
+      test: ["CMD", "test", "-f", "/app/mix.exs"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    networks:
+      - vialarc_net
+
+  pg:
+    image: postgres:16.10-bookworm@sha256:38471f330eb885e04de130b768d6db4e10469e2311879c7e5c699f6d2d8a1c74
+    environment:
+      POSTGRES_USER: vialarc
+      POSTGRES_PASSWORD: ${VIALARC_PG_PASSWORD:-vialarc_synthetic_pw}
+      POSTGRES_DB: vialarc
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vialarc -d vialarc"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+    networks:
+      - vialarc_net
+
+  mysql:
+    image: mysql:8.0.40@sha256:d58ac93387f644e4e040c636b8f50494e78e5afc27ca0a87348b2f577da2b7ff
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_general_ci"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${VIALARC_MYSQL_ROOT_PASSWORD:-root_synthetic_pw}
+      MYSQL_DATABASE: lis
+      MYSQL_USER: lis
+      MYSQL_PASSWORD: ${VIALARC_MYSQL_PASSWORD:-lis_synthetic_pw}
+    volumes:
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -uroot -p$$MYSQL_ROOT_PASSWORD -N -e 'SELECT count(*) FROM lis.legacy_orders' >/dev/null 2>&1"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+      start_period: 5s
+    networks:
+      - vialarc_net
+
+  legacy:
+    image: vialarc-legacy:local
+    build:
+      context: ./legacy
+      dockerfile: Dockerfile
+    environment:
+      LIS_DSN: mysql:host=mysql;dbname=lis;charset=utf8mb4
+      LIS_DB_USER: lis
+      LIS_DB_PASSWORD: ${VIALARC_MYSQL_PASSWORD:-lis_synthetic_pw}
+      LIS_ADMIN_TOKEN: vialarc_synthetic_admin
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://legacy:8080/health') === false ? 1 : 0);"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+    networks:
+      - vialarc_net
+
+networks:
+  vialarc_net:
+    internal: true

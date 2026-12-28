@@ -1,0 +1,14 @@
+BUILD rc=0
+Compiling 1 file (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+
+GRADE rc=0
+[group] G10 amendment critical re-evaluation
+  check ok   a normal result amended to critical raises an alert
+  check ok   a manual critical flag never creates an alert
+  check FAIL suppression is refused and an amended normal result never deletes the old alert
+  check ok   a critical-to-critical amendment opens a new alert
+[FAIL] G10 amendment critical re-evaluation (3/4 checks)
+GROUPS_PASSED=0/1
+

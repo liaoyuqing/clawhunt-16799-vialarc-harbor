@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..02c8473 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -276,7 +276,7 @@ defmodule Vialarc.Tubed do
+           [order.id, orig.order_version, orig.test_code, value, unit, new_version, instrument, critical, orig.id, reason, a["actor"], at]
+         )
+ 
+-      DB.q(tx, "UPDATE results SET status = 'superseded' WHERE id = $1", [orig.id])
++      :ok
+ 
+       alert_id =
+         if critical do

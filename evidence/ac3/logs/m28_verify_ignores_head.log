@@ -1,0 +1,58 @@
+BUILD rc=0
+Compiling 1 file (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+    warning: variable "head_hash" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+ 71 │           [head_seq, head_hash] ->
+    │                      ~
+    │
+    └─ lib/vialarc/audit.ex:71:22: Vialarc.Audit.verify/1
+
+    warning: variable "head_seq" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+ 71 │           [head_seq, head_hash] ->
+    │            ~
+    │
+    └─ lib/vialarc/audit.ex:71:12: Vialarc.Audit.verify/1
+
+    warning: variable "prev_expected" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+ 50 │       {valid, error, count, prev_expected} =
+    │                             ~
+    │
+    └─ lib/vialarc/audit.ex:50:29: Vialarc.Audit.verify/1
+
+    warning: variable "head_hash" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+ 71 │           [head_seq, head_hash] ->
+    │                      ~
+    │
+    └─ lib/vialarc/audit.ex:71:22: Vialarc.Audit.verify/1
+
+    warning: variable "head_seq" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+ 71 │           [head_seq, head_hash] ->
+    │            ~
+    │
+    └─ lib/vialarc/audit.ex:71:12: Vialarc.Audit.verify/1
+
+    warning: variable "prev_expected" is unused (if the variable is not meant to be used, prefix it with an underscore)
+    │
+ 50 │       {valid, error, count, prev_expected} =
+    │                             ~
+    │
+    └─ lib/vialarc/audit.ex:50:29: Vialarc.Audit.verify/1
+
+
+GRADE rc=0
+[group] G11 audit hash chain
+  check ok   the chain verifies on an untampered ledger
+  check ok   deleting a middle entry is detected as a sequence gap
+  check ok   editing an entry breaks the hash chain
+  check FAIL deleting the tail entry is caught by the anchor
+  check ok   inserting a forged entry is detected
+  check ok   the ledger verifies again after restoring truth
+[FAIL] G11 audit hash chain (5/6 checks)
+GROUPS_PASSED=0/1
+

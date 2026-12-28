@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..98705a8 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -25,7 +25,7 @@ defmodule Vialarc.Tubed do
+ 
+       [sid, order_id, _ov, _tc, tube_type, status] = spec
+ 
+-      if a["tube_type"] != nil and a["tube_type"] != tube_type do
++      if false do
+         Error.fail!("specimen_mismatch", "tube type does not match the registered specimen")
+       end
+ 

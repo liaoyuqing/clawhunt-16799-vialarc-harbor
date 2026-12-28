@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..7cb19f5 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -93,7 +93,7 @@ defmodule Vialarc.Tubed do
+       Util.read_only!(tx)
+       order = Util.order!(tx, a["order_no"])
+       version = Util.int(a["version"], order.current_version)
+-      Util.require!(version == order.current_version, "version_mismatch", "results must be entered against the current order version")
++      :ok
+ 
+       tests = Util.tests!(tx, order.id, version)
+       entry = Util.test_entry!(tests, a["test_code"])

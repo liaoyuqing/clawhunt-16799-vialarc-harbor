@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..7fc3c36 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -242,7 +242,7 @@ defmodule Vialarc.Tubed do
+   def result_amend(a) do
+     Util.tx!(fn tx ->
+       Util.read_only!(tx)
+-      Util.require!(a["suppress_alert"] != true, "suppress_forbidden", "critical alerts may not be suppressed by an amendment")
++      :ok
+       Util.staff!(tx, a["actor"], ["physician", "nurse", "technologist"])
+ 
+       orig =

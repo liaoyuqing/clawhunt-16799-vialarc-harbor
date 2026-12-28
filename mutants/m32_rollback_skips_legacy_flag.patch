@@ -1,0 +1,12 @@
+diff --git a/lib/vialarc/backfill.ex b/lib/vialarc/backfill.ex
+index 0c61850..c02de12 100644
+--- a/lib/vialarc/backfill.ex
++++ b/lib/vialarc/backfill.ex
+@@ -144,7 +144,6 @@ defmodule Vialarc.Backfill do
+   def rollback(a) do
+     Util.tx!(fn tx ->
+       DB.one(tx, "SELECT id, state FROM cutover_state WHERE id = 1 FOR UPDATE")
+-      admin!(false)
+ 
+       DB.q(
+         tx,

@@ -1,0 +1,14 @@
+BUILD rc=0
+Compiling 2 files (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+
+GRADE rc=0
+[group] G8 acknowledgment and escalation
+  check ok   sweep before the deadline does not escalate
+  check FAIL acknowledgment refuses technologists, inactive and unknown staff
+  check FAIL ack succeeds once and a second signature is refused
+  check ok   overdue alerts escalate exactly once and cannot be signed after escalation
+[FAIL] G8 acknowledgment and escalation (2/4 checks)
+GROUPS_PASSED=0/1
+

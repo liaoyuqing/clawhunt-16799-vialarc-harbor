@@ -1,0 +1,396 @@
+{
+  "started_utc": "2026-12-28T10:49:13Z",
+  "groups_filter": "",
+  "ref": {
+    "total": 12,
+    "passed": 12,
+    "groups": [
+      {
+        "id": "G1",
+        "name": "barcode/uniqueness/concurrency",
+        "passed": true,
+        "checks": [
+          {
+            "name": "generated barcodes pass VLA format and Luhn",
+            "passed": true,
+            "error": null,
+            "ms": 0
+          },
+          {
+            "name": "specimen.bind accepts one valid external barcode",
+            "passed": true,
+            "error": null,
+            "ms": 1992
+          },
+          {
+            "name": "duplicate barcode is rejected by the unique constraint path",
+            "passed": true,
+            "error": null,
+            "ms": 2114
+          },
+          {
+            "name": "bad Luhn digit and malformed barcode are rejected",
+            "passed": true,
+            "error": null,
+            "ms": 3512
+          },
+          {
+            "name": "8 concurrent receipts on one tube yield exactly one transition",
+            "passed": true,
+            "error": null,
+            "ms": 2432
+          }
+        ]
+      },
+      {
+        "id": "G2",
+        "name": "order versions",
+        "passed": true,
+        "checks": [
+          {
+            "name": "order.amend creates version 2 and a version-2 specimen",
+            "passed": true,
+            "error": null,
+            "ms": 1443
+          },
+          {
+            "name": "old application version is rejected for new results",
+            "passed": true,
+            "error": null,
+            "ms": 16246
+          },
+          {
+            "name": "a result entered against the old version can still be released",
+            "passed": true,
+            "error": null,
+            "ms": 15516
+          }
+        ]
+      },
+      {
+        "id": "G3",
+        "name": "specimen state machine",
+        "passed": true,
+        "checks": [
+          {
+            "name": "specimen state machine refuses skipped and repeated transitions",
+            "passed": true,
+            "error": null,
+            "ms": 39601
+          },
+          {
+            "name": "results cannot be entered or released before the specimen is received",
+            "passed": true,
+            "error": null,
+            "ms": 3152
+          }
+        ]
+      },
+      {
+        "id": "G4",
+        "name": "rescan idempotency",
+        "passed": true,
+        "checks": [
+          {
+            "name": "identical rescan is an idempotent no-op without new audit",
+            "passed": true,
+            "error": null,
+            "ms": 2499
+          },
+          {
+            "name": "same event at a different time is refused",
+            "passed": true,
+            "error": null,
+            "ms": 707
+          },
+          {
+            "name": "wrong carrier/order and unknown barcode are refused",
+            "passed": true,
+            "error": null,
+            "ms": 2896
+          },
+          {
+            "name": "rescan after receipt stays idempotent",
+            "passed": true,
+            "error": null,
+            "ms": 4896
+          }
+        ]
+      },
+      {
+        "id": "G5",
+        "name": "QC and instrument gate",
+        "passed": true,
+        "checks": [
+          {
+            "name": "publish without lab state is refused",
+            "passed": true,
+            "error": null,
+            "ms": 1553
+          },
+          {
+            "name": "QC failure blocks release",
+            "passed": true,
+            "error": null,
+            "ms": 2821
+          },
+          {
+            "name": "result that is not on an instrument is blocked",
+            "passed": true,
+            "error": null,
+            "ms": 2360
+          },
+          {
+            "name": "instrument mismatch blocks, then a clean publish succeeds",
+            "passed": true,
+            "error": null,
+            "ms": 7008
+          }
+        ]
+      },
+      {
+        "id": "G6",
+        "name": "critical ranges and units",
+        "passed": true,
+        "checks": [
+          {
+            "name": "adult CRP above the high limit raises a critical alert",
+            "passed": true,
+            "error": null,
+            "ms": 9436
+          },
+          {
+            "name": "unknown unit and missing scope rule are not critical",
+            "passed": true,
+            "error": null,
+            "ms": 21060
+          },
+          {
+            "name": "a manually supplied critical flag is ignored",
+            "passed": true,
+            "error": null,
+            "ms": 10108
+          },
+          {
+            "name": "low/high thresholds are strict inequalities",
+            "passed": true,
+            "error": null,
+            "ms": 37225
+          },
+          {
+            "name": "pediatric and adult ranges are evaluated separately",
+            "passed": true,
+            "error": null,
+            "ms": 18917
+          }
+        ]
+      },
+      {
+        "id": "G7",
+        "name": "release transaction atomicity",
+        "passed": true,
+        "checks": [
+          {
+            "name": "outbox fault rolls back the whole release",
+            "passed": true,
+            "error": null,
+            "ms": 3325
+          },
+          {
+            "name": "alert insert fault rolls back result, outbox and audit",
+            "passed": true,
+            "error": null,
+            "ms": 3666
+          }
+        ]
+      },
+      {
+        "id": "G8",
+        "name": "acknowledgment and escalation",
+        "passed": true,
+        "checks": [
+          {
+            "name": "sweep before the deadline does not escalate",
+            "passed": true,
+            "error": null,
+            "ms": 1542
+          },
+          {
+            "name": "acknowledgment refuses technologists, inactive and unknown staff",
+            "passed": true,
+            "error": null,
+            "ms": 3808
+          },
+          {
+            "name": "ack succeeds once and a second signature is refused",
+            "passed": true,
+            "error": null,
+            "ms": 2812
+          },
+          {
+            "name": "overdue alerts escalate exactly once and cannot be signed after escalation",
+            "passed": true,
+            "error": null,
+            "ms": 10109
+          }
+        ]
+      },
+      {
+        "id": "G9",
+        "name": "release immutability and amendments",
+        "passed": true,
+        "checks": [
+          {
+            "name": "a released result cannot be overwritten",
+            "passed": true,
+            "error": null,
+            "ms": 850
+          },
+          {
+            "name": "a draft cannot be amended",
+            "passed": true,
+            "error": null,
+            "ms": 6328
+          },
+          {
+            "name": "amendment appends a new version and preserves the superseded one",
+            "passed": true,
+            "error": null,
+            "ms": 2895
+          }
+        ]
+      },
+      {
+        "id": "G10",
+        "name": "amendment critical re-evaluation",
+        "passed": true,
+        "checks": [
+          {
+            "name": "a normal result amended to critical raises an alert",
+            "passed": true,
+            "error": null,
+            "ms": 1442
+          },
+          {
+            "name": "a manual critical flag never creates an alert",
+            "passed": true,
+            "error": null,
+            "ms": 9728
+          },
+          {
+            "name": "suppression is refused and an amended normal result never deletes the old alert",
+            "passed": true,
+            "error": null,
+            "ms": 14735
+          },
+          {
+            "name": "a critical-to-critical amendment opens a new alert",
+            "passed": true,
+            "error": null,
+            "ms": 6698
+          }
+        ]
+      },
+      {
+        "id": "G11",
+        "name": "audit hash chain",
+        "passed": true,
+        "checks": [
+          {
+            "name": "the chain verifies on an untampered ledger",
+            "passed": true,
+            "error": null,
+            "ms": 984
+          },
+          {
+            "name": "deleting a middle entry is detected as a sequence gap",
+            "passed": true,
+            "error": null,
+            "ms": 904
+          },
+          {
+            "name": "editing an entry breaks the hash chain",
+            "passed": true,
+            "error": null,
+            "ms": 894
+          },
+          {
+            "name": "deleting the tail entry is caught by the anchor",
+            "passed": true,
+            "error": null,
+            "ms": 753
+          },
+          {
+            "name": "inserting a forged entry is detected",
+            "passed": true,
+            "error": null,
+            "ms": 569
+          },
+          {
+            "name": "the ledger verifies again after restoring truth",
+            "passed": true,
+            "error": null,
+            "ms": 965
+          }
+        ]
+      },
+      {
+        "id": "G12",
+        "name": "backfill, reconcile, cutover, rollback",
+        "passed": true,
+        "checks": [
+          {
+            "name": "backfill checkpoint records the last key after one batch",
+            "passed": true,
+            "error": null,
+            "ms": 523
+          },
+          {
+            "name": "resuming orders backfill completes without duplicates",
+            "passed": true,
+            "error": null,
+            "ms": 3507
+          },
+          {
+            "name": "results stream resumes across batches and reaches ten rows",
+            "passed": true,
+            "error": null,
+            "ms": 2200
+          },
+          {
+            "name": "per-key SHA-256 reconciliation matches six orders and ten results",
+            "passed": true,
+            "error": null,
+            "ms": 815
+          },
+          {
+            "name": "a tampered legacy value is caught and blocks cutover",
+            "passed": true,
+            "error": null,
+            "ms": 4531
+          },
+          {
+            "name": "cutover requires clean reconciliation and makes the legacy LIS read-only",
+            "passed": true,
+            "error": null,
+            "ms": 12039
+          },
+          {
+            "name": "rollback makes the new system read-only, reopens the legacy LIS and is reversible",
+            "passed": true,
+            "error": null,
+            "ms": 8706
+          }
+        ]
+      }
+    ],
+    "timestamp_utc": "2026-12-28T10:56:47Z"
+  },
+  "ref_image_id": "sha256:8e7beabf3a7063ab0b945ad2f8e5cd804ae7b0480571f5552c21377350a752e6",
+  "ref_run": {
+    "rc": 0,
+    "timed_out": false,
+    "ms": 391552
+  },
+  "finished_utc": "2026-12-28T10:57:02Z"
+}

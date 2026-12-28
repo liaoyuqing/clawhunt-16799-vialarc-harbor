@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..eb0aa82 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -265,7 +265,7 @@ defmodule Vialarc.Tubed do
+       at = a["at"]
+ 
+       order = Util.order_by_id!(tx, orig.order_id)
+-      rule = Rules.match(tx, orig.test_code, order.patient_scope, unit, value)
++      rule = nil
+       critical = rule != nil
+       new_version = orig.version + 1
+ 

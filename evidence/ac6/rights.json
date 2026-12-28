@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "own_license": "Apache-2.0",
+  "own_license_file": "LICENSE",
+  "components": 9,
+  "unknown_licenses": [],
+  "train_allowed": true,
+  "synthetic_seed": true,
+  "pii_or_secret_hits": [],
+  "errors": []
+}

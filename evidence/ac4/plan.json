@@ -1,0 +1,76 @@
+{
+  "ok": true,
+  "nodes": 6,
+  "checks_ok": 6,
+  "checks_total": 6,
+  "cycles": 0,
+  "edges": [
+    {
+      "from": "M0",
+      "to": "M1A"
+    },
+    {
+      "from": "M0",
+      "to": "M1B"
+    },
+    {
+      "from": "M0",
+      "to": "M1C"
+    },
+    {
+      "from": "M1A",
+      "to": "M2"
+    },
+    {
+      "from": "M1B",
+      "to": "M2"
+    },
+    {
+      "from": "M1C",
+      "to": "M2"
+    },
+    {
+      "from": "M2",
+      "to": "M3"
+    }
+  ],
+  "checks": [
+    {
+      "id": "M0",
+      "ok": true,
+      "reasons": [],
+      "actual_sha256": "bd5694e663a0866bf6510824dba8855a461bd2bec34af478233eb97eb259f80d"
+    },
+    {
+      "id": "M1A",
+      "ok": true,
+      "reasons": [],
+      "actual_sha256": "75fe91812bb7778a4ef321d6c4dd7bbf370f4a750155c12714ffb9c63bf10bf6"
+    },
+    {
+      "id": "M1B",
+      "ok": true,
+      "reasons": [],
+      "actual_sha256": "aaa2686341315d96491d0debd95e6b65494a50922c8c2ada1bc2d6a1334a6b2c"
+    },
+    {
+      "id": "M1C",
+      "ok": true,
+      "reasons": [],
+      "actual_sha256": "96c8fb86af30fad14da00a05e47c2485a6200eb8b361fcf2e8c95481d0bde31d"
+    },
+    {
+      "id": "M2",
+      "ok": true,
+      "reasons": [],
+      "actual_sha256": "5ff509e9286d5af0c6df40cf777925baa2626bf893ea5511ae7312aca33956b4"
+    },
+    {
+      "id": "M3",
+      "ok": true,
+      "reasons": [],
+      "actual_sha256": "79c0e9c7c9ff2e5318823955767ea5badaf25ea1e6867a4582eab79052dd9607"
+    }
+  ],
+  "errors": []
+}

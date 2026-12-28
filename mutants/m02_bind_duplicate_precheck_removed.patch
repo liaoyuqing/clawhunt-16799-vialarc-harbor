@@ -1,0 +1,17 @@
+diff --git a/lib/vialarc/orderd.ex b/lib/vialarc/orderd.ex
+index 3dad56c..4b866d3 100644
+--- a/lib/vialarc/orderd.ex
++++ b/lib/vialarc/orderd.ex
+@@ -161,11 +161,7 @@ defmodule Vialarc.Orderd do
+       Util.require!(is_binary(tube_type) and tube_type != "", "bad_request", "tube_type is required")
+       Util.require!(is_binary(at) and at != "", "bad_request", "at is required")
+ 
+-      Util.require!(
+-        DB.one(tx, "SELECT id FROM specimens WHERE barcode = $1", [barcode]) == nil,
+-        "duplicate_barcode",
+-        "barcode already registered"
+-      )
++      :ok
+ 
+       [id] =
+         DB.one(

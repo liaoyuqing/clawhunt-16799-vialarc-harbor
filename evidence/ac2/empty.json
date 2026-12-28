@@ -1,0 +1,234 @@
+{
+  "started_utc": "2026-12-28T10:59:48Z",
+  "groups_filter": "",
+  "empty": {
+    "total": 12,
+    "passed": 0,
+    "groups": [
+      {
+        "id": "G1",
+        "name": "barcode/uniqueness/concurrency",
+        "passed": false,
+        "checks": [
+          {
+            "name": "group setup",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "id": "G2",
+        "name": "order versions",
+        "passed": false,
+        "checks": [
+          {
+            "name": "group setup",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "id": "G3",
+        "name": "specimen state machine",
+        "passed": false,
+        "checks": [
+          {
+            "name": "group setup",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "id": "G4",
+        "name": "rescan idempotency",
+        "passed": false,
+        "checks": [
+          {
+            "name": "group setup",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "id": "G5",
+        "name": "QC and instrument gate",
+        "passed": false,
+        "checks": [
+          {
+            "name": "group setup",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "id": "G6",
+        "name": "critical ranges and units",
+        "passed": false,
+        "checks": [
+          {
+            "name": "adult CRP above the high limit raises a critical alert",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 1538
+          },
+          {
+            "name": "unknown unit and missing scope rule are not critical",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 1147
+          },
+          {
+            "name": "a manually supplied critical flag is ignored",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 1125
+          },
+          {
+            "name": "low/high thresholds are strict inequalities",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 1147
+          },
+          {
+            "name": "pediatric and adult ranges are evaluated separately",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 1327
+          }
+        ]
+      },
+      {
+        "id": "G7",
+        "name": "release transaction atomicity",
+        "passed": false,
+        "checks": [
+          {
+            "name": "group setup",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "id": "G8",
+        "name": "acknowledgment and escalation",
+        "passed": false,
+        "checks": [
+          {
+            "name": "group setup",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "id": "G9",
+        "name": "release immutability and amendments",
+        "passed": false,
+        "checks": [
+          {
+            "name": "group setup",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "id": "G10",
+        "name": "amendment critical re-evaluation",
+        "passed": false,
+        "checks": [
+          {
+            "name": "group setup",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "id": "G11",
+        "name": "audit hash chain",
+        "passed": false,
+        "checks": [
+          {
+            "name": "group setup",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 0
+          }
+        ]
+      },
+      {
+        "id": "G12",
+        "name": "backfill, reconcile, cutover, rollback",
+        "passed": false,
+        "checks": [
+          {
+            "name": "backfill checkpoint records the last key after one batch",
+            "passed": false,
+            "error": "AssertionError: backfill.run failed: {'error': 'not_implemented', 'ok': False, 'detail': 'Backfill is not implemented', '_exit': 2}",
+            "ms": 1421
+          },
+          {
+            "name": "resuming orders backfill completes without duplicates",
+            "passed": false,
+            "error": "AssertionError: backfill.run failed: {'error': 'not_implemented', 'ok': False, 'detail': 'Backfill is not implemented', '_exit': 2}",
+            "ms": 1487
+          },
+          {
+            "name": "results stream resumes across batches and reaches ten rows",
+            "passed": false,
+            "error": "AssertionError: backfill.run failed: {'error': 'not_implemented', 'ok': False, 'detail': 'Backfill is not implemented', '_exit': 2}",
+            "ms": 1923
+          },
+          {
+            "name": "per-key SHA-256 reconciliation matches six orders and ten results",
+            "passed": false,
+            "error": "AssertionError: reconcile.run failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Backfill.reconcile/1 is undefined or private', '_exit': 3}",
+            "ms": 1805
+          },
+          {
+            "name": "a tampered legacy value is caught and blocks cutover",
+            "passed": false,
+            "error": "AssertionError: reconcile.run failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Backfill.reconcile/1 is undefined or private', '_exit': 3}",
+            "ms": 1659
+          },
+          {
+            "name": "cutover requires clean reconciliation and makes the legacy LIS read-only",
+            "passed": false,
+            "error": "AssertionError: order.ingest failed: {'error': 'internal', 'ok': False, 'detail': 'function Vialarc.Orderd.ingest/1 is undefined or private', '_exit': 3}",
+            "ms": 947
+          },
+          {
+            "name": "rollback makes the new system read-only, reopens the legacy LIS and is reversible",
+            "passed": false,
+            "error": "AssertionError: cutover did not run",
+            "ms": 0
+          }
+        ]
+      }
+    ],
+    "timestamp_utc": "2026-12-28T11:01:14Z"
+  },
+  "empty_image_id": "sha256:56be07ff2e86819d7b2b03504655e9c3989e627e0d72848cef95877f47a3fc91",
+  "empty_run": {
+    "rc": 0,
+    "timed_out": false,
+    "ms": 34369
+  },
+  "finished_utc": "2026-12-28T11:01:26Z"
+}

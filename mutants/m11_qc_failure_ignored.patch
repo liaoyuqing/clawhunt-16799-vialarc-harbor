@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/tubed.ex b/lib/vialarc/tubed.ex
+index 12eb17a..07c1229 100644
+--- a/lib/vialarc/tubed.ex
++++ b/lib/vialarc/tubed.ex
+@@ -189,7 +189,7 @@ defmodule Vialarc.Tubed do
+         [lab_instrument, on_instrument, qc_passed] ->
+           Util.require!(lab_instrument == result.instrument, "instrument_mismatch", "result instrument differs from the lab state")
+           Util.require!(on_instrument, "not_on_instrument", "result is not on an instrument")
+-          Util.require!(qc_passed, "qc_failed", "QC has not passed")
++          :ok
+       end
+ 
+       rule = Rules.match(tx, result.test_code, order.patient_scope, result.unit, result.value)

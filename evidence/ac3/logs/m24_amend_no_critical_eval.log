@@ -1,0 +1,71 @@
+BUILD rc=0
+Compiling 1 file (.ex)
+Generated escript vialarc with MIX_ENV=prod
+
+arning: expected a map or struct when accessing .escalate_to in expression:
+
+         rule.escalate_to
+
+     where "rule" was given the type:
+
+         # type: nil
+         # from: lib/vialarc/tubed.ex:270
+         rule = nil
+
+     hint: "var.field" (without parentheses) means "var" is a map() while "var.fun()" (with parentheses) means "var" is an atom()
+
+     typing violation found at:
+     │
+ 289 │               [new_id, order.id, orig.test_code, new_version, at, rule.timeout, rule.escalate_to]
+     │                                                                                      ~
+     │
+     └─ lib/vialarc/tubed.ex:289:86: Vialarc.Tubed.result_amend/1
+
+     warning: expected a map or struct when accessing .timeout in expression:
+
+         rule.timeout
+
+     where "rule" was given the type:
+
+         # type: nil
+         # from: lib/vialarc/tubed.ex:270
+         rule = nil
+
+     hint: "var.field" (without parentheses) means "var" is a map() while "var.fun()" (with parentheses) means "var" is an atom()
+
+     typing violation found at:
+     │
+ 289 │               [new_id, order.id, orig.test_code, new_version, at, rule.timeout, rule.escalate_to]
+     │                                                                        ~
+     │
+     └─ lib/vialarc/tubed.ex:289:72: Vialarc.Tubed.result_amend/1
+
+     warning: expected a map or struct when accessing .escalate_to in expression:
+
+         rule.escalate_to
+
+     where "rule" was given the type:
+
+         # type: nil
+         # from: lib/vialarc/tubed.ex:270
+         rule = nil
+
+     hint: "var.field" (without parentheses) means "var" is a map() while "var.fun()" (with parentheses) means "var" is an atom()
+
+     typing violation found at:
+     │
+ 289 │               [new_id, order.id, orig.test_code, new_version, at, rule.timeout, rule.escalate_to]
+     │                                                                                      ~
+     │
+     └─ lib/vialarc/tubed.ex:289:86: Vialarc.Tubed.result_amend/1
+
+
+GRADE rc=0
+[group] G10 amendment critical re-evaluation
+  check FAIL a normal result amended to critical raises an alert
+  check ok   a manual critical flag never creates an alert
+  check ok   suppression is refused and an amended normal result never deletes the old alert
+  check FAIL a critical-to-critical amendment opens a new alert
+[FAIL] G10 amendment critical re-evaluation (2/4 checks)
+GROUPS_PASSED=0/1
+

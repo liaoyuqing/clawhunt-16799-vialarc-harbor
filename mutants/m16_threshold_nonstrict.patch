@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/rules.ex b/lib/vialarc/rules.ex
+index 35971aa..4430571 100644
+--- a/lib/vialarc/rules.ex
++++ b/lib/vialarc/rules.ex
+@@ -16,7 +16,7 @@ defmodule Vialarc.Rules do
+         v = Util.to_f(value_text)
+         lo = if low, do: Util.to_f(low), else: nil
+         hi = if high, do: Util.to_f(high), else: nil
+-        critical = (lo != nil and v < lo) or (hi != nil and v > hi)
++        critical = (lo != nil and v <= lo) or (hi != nil and v >= hi)
+ 
+         if critical do
+           %{timeout: timeout, escalate_to: escalate_to}

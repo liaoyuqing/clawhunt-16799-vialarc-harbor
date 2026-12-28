@@ -1,0 +1,13 @@
+diff --git a/lib/vialarc/util.ex b/lib/vialarc/util.ex
+index 4e25447..5ba2a65 100644
+--- a/lib/vialarc/util.ex
++++ b/lib/vialarc/util.ex
+@@ -161,7 +161,7 @@ defmodule Vialarc.Util do
+   end
+ 
+   def valid_barcode?(b) when is_binary(b) do
+-    Regex.match?(~r/^VLA[0-9]{11}$/, b) and luhn_ok(String.slice(b, 3, 11))
++    Regex.match?(~r/^VLA[0-9]{11}$/, b)
+   end
+ 
+   def valid_barcode?(_), do: false
